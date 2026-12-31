@@ -1,0 +1,193 @@
+/// Public stemming entry points: zero-allocation `stem_into` and
+/// `stem_bytes_in_place` (`@budget(max_heap_allocs: 0)`), plus ergonomic
+/// `Stemmer.stem(word: str) -> str` and top-level `stem`.
+namespace snowball_stemmer
+
+/// Maximum stack scratch buffer size used when `out.len() < word.len()` so a
+/// shrinking stem can still succeed with zero heap allocations.
+priv const SCRATCH_CAP: u64 = 256u64
+
+/// Maximum supported input byte length (`i32.MAX`).
+priv const MAX_WORD_LEN: u64 = 2_147_483_647u64
+
+/// Dispatch the in-place Snowball 3.2.1 stemmer for `alg` on `buf[0..len]`.
+/// Caller guarantees `buf[0..len]` is valid UTF-8 and `len <= buf.len()`.
+@inline
+priv fn dispatch_stem_in_place(alg: Algorithm, mut buf: [u8], len: u64) -> u64 {
+    if len == 0u64 {
+        return 0u64
+    }
+    let env: SnowballEnv = SnowballEnv.create(len)
+    match alg {
+        .English => stem_english(mut env, mut buf),
+        .Portuguese => stem_portuguese(mut env, mut buf),
+        .Spanish => stem_spanish(mut env, mut buf),
+        .French => stem_french(mut env, mut buf),
+        .German => stem_german(mut env, mut buf),
+        .Italian => stem_italian(mut env, mut buf),
+    }
+    env.current_len()
+}
+
+/// Stem a UTF-8 word in place inside `buf[0..len]` with **zero heap allocations**.
+///
+/// Validates UTF-8 (ASCII fast-path) and `len <= buf.len()`, runs the exact
+/// Snowball 3.2.1 algorithm for `alg` directly inside `buf[0..len]`, and returns
+/// the byte length of the resulting stem (`<= len`).
+///
+/// Note: matching `rust-stemmers 2.0.0`, all Snowball algorithms expect input
+/// words to already be lowercased.
+@inline
+pub fn stem_bytes_in_place(alg: Algorithm, mut buf: [u8], len: u64) -> u64 fails { StemError } {
+    if len > buf.len() || len > MAX_WORD_LEN {
+        fail StemError.invalid_length(len, buf.len())
+    }
+    if len == 0u64 {
+        return 0u64
+    }
+    // Single-pass ASCII check; only invoke full RFC 3629 UTF-8 validator if a high bit is set.
+    let or_all: u8 = 0u8
+    let i: u64 = 0u64
+    while i < len {
+        or_all |= buf[i]
+        i += 1u64
+    }
+    if (or_all & 0x80u8) != 0u8 {
+        let bad: Option<u64> = find_invalid_utf8(buf[0u64..len])
+        if bad is .Some(at) {
+            fail StemError.invalid_utf8(at)
+        }
+    }
+    dispatch_stem_in_place(alg, mut buf, len)
+}
+
+/// Stem UTF-8 bytes `word` into `out` with **zero heap allocations**.
+///
+/// Fast path: when `word.len() <= out.len()`, copies `word` once into `out` while
+/// checking for non-ASCII bytes and stems directly in place in `out`.
+/// When `word.len() > out.len()` and `word.len() <= 256`, stems in a stack scratch
+/// buffer and copies the resulting stem if it fits in `out`.
+///
+/// Fails with:
+/// - `StemErrorKind.InvalidUtf8` if `word` is not valid UTF-8.
+/// - `StemErrorKind.InvalidLength` if `word.len() > i32.MAX`.
+/// - `StemErrorKind.BufferTooSmall` if the stem does not fit in `out`.
+@inline
+pub fn stem_into(alg: Algorithm, word: [u8], mut out: [u8]) -> u64 fails { StemError } {
+    let n: u64 = word.len()
+    if n > MAX_WORD_LEN {
+        fail StemError.invalid_length(n, out.len())
+    }
+    if n == 0u64 {
+        return 0u64
+    }
+
+    // Fast path: word fits in `out` (every Snowball 3.2.1 stem satisfies out_len <= word.len()).
+    if n <= out.len() {
+        let or_all: u8 = 0u8
+        let i: u64 = 0u64
+        while i < n {
+            let b: u8 = word[i]
+            out[i] = b
+            or_all |= b
+            i += 1u64
+        }
+        if (or_all & 0x80u8) != 0u8 {
+            let bad: Option<u64> = find_invalid_utf8(out[0u64..n])
+            if bad is .Some(at) {
+                fail StemError.invalid_utf8(at)
+            }
+        }
+        return dispatch_stem_in_place(alg, mut out, n)
+    }
+
+    // Scratch fallback when caller gave a tight `out` smaller than `word.len()`
+    // (e.g. stem of "internationalization" fits in 12 bytes even though input is 20 bytes).
+    if n <= SCRATCH_CAP {
+        let scratch: [u8; 256] = [0u8; 256]
+        let or_all: u8 = 0u8
+        let i: u64 = 0u64
+        while i < n {
+            let b: u8 = word[i]
+            scratch[i] = b
+            or_all |= b
+            i += 1u64
+        }
+        if (or_all & 0x80u8) != 0u8 {
+            let bad: Option<u64> = find_invalid_utf8(scratch[0u64..n])
+            if bad is .Some(at) {
+                fail StemError.invalid_utf8(at)
+            }
+        }
+        let stem_len: u64 = dispatch_stem_in_place(alg, mut scratch, n)
+        if stem_len > out.len() {
+            fail StemError.buffer_too_small(stem_len, out.len())
+        }
+        let j: u64 = 0u64
+        while j < stem_len {
+            out[j] = scratch[j]
+            j += 1u64
+        }
+        return stem_len
+    }
+
+    // Input > 256 bytes and larger than `out`: validate UTF-8 first for consistent error semantics.
+    let bad: Option<u64> = find_invalid_utf8(word)
+    if bad is .Some(at) {
+        fail StemError.invalid_utf8(at)
+    }
+    fail StemError.buffer_too_small(n, out.len())
+}
+
+/// Stem `word` using `alg`, returning the stemmed word as an owned `str`.
+///
+/// Note: matching `rust-stemmers 2.0.0`, input words are expected to already be
+/// lowercased.
+pub fn stem(alg: Algorithm, word: str) -> str {
+    let n: u64 = word.len()
+    if n == 0u64 {
+        return ""
+    }
+    if n <= SCRATCH_CAP {
+        let buf: [u8; 256] = [0u8; 256]
+        let i: u64 = 0u64
+        while i < n {
+            buf[i] = word.byte(i)
+            i += 1u64
+        }
+        let stem_len: u64 = dispatch_stem_in_place(alg, mut buf, n)
+        let out: std.bytes.Bytes = std.bytes.Bytes.with_capacity(stem_len)
+        out.push_bytes(buf[0u64..stem_len])
+        return out.into_str_lossy()
+    }
+    let vec: Vec<u8> = Vec.filled<u8>(n, 0u8)
+    let i: u64 = 0u64
+    while i < n {
+        vec[i] = word.byte(i)
+        i += 1u64
+    }
+    let stem_len: u64 = dispatch_stem_in_place(alg, mut vec.slice_mut(0u64, n), n)
+    let out: std.bytes.Bytes = std.bytes.Bytes.with_capacity(stem_len)
+    out.push_bytes(vec.view_of()[0u64..stem_len])
+    out.into_str_lossy()
+}
+
+/// Stem UTF-8 bytes `word` into `out` using this [[Stemmer]] (`@budget(max_heap_allocs: 0)`).
+@inline(always)
+pub fn Stemmer.stem_into(s: Stemmer, word: [u8], mut out: [u8]) -> u64 fails { StemError } {
+    stem_into(s.algorithm, word, mut out)?
+}
+
+/// Stem UTF-8 bytes in place inside `buf[0..len]` using this [[Stemmer]]
+/// (`@budget(max_heap_allocs: 0)`).
+@inline(always)
+pub fn Stemmer.stem_bytes_in_place(s: Stemmer, mut buf: [u8], len: u64) -> u64 fails { StemError } {
+    stem_bytes_in_place(s.algorithm, mut buf, len)?
+}
+
+/// Stem `word` using this [[Stemmer]], returning the stemmed word as `str`
+/// (parity with `rust_stemmers::Stemmer::stem`).
+@inline(always)
+pub fn Stemmer.stem(s: Stemmer, word: str) -> str {
+    stem(s.algorithm, word)
+}

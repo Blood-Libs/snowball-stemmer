@@ -1,0 +1,382 @@
+/// Zero-allocation `@budget(max_heap_allocs: 0)` proofs across all 6 languages,
+/// `std.Tape` property tests (valid UTF-8, bounded length, termination, API
+/// equivalence), and zero-trap fuzzing suites for `snowball_stemmer`.
+namespace snowball_stemmer
+
+// ---------------------------------------------------------------------------
+// 1. `@budget(max_heap_allocs: 0)` Zero-Allocation Proofs (All 6 Languages)
+// ---------------------------------------------------------------------------
+
+@budget(max_heap_allocs: 0)
+priv fn proof_zero_alloc_english() -> u64 fails { StemError } {
+    let out: [u8; 64] = [0u8; 64]
+    let acc: u64 = 0u64
+    acc += stem_into(.English, "fruitlessly", mut out)?
+    assert std.bytes.eq(out[0u64..9u64], "fruitless")
+    acc += stem_into(.English, "internationalization", mut out)?
+    acc += stem_into(.English, "generously", mut out)?
+    acc += stem_into(.English, "proceeding", mut out)?
+    acc += stem_into(.English, "dying", mut out)?
+    acc += stem_into(.English, "skies", mut out)?
+    acc += stem_into(.English, "hopping", mut out)?
+    acc += stem_into(.English, "hoping", mut out)?
+    acc += stem_into(.English, "consignment", mut out)?
+    acc += stem_into(.English, "pasted", mut out)?
+    // Tight buffer scratch path must also allocate zero heap bytes
+    let tight: [u8; 12] = [0u8; 12]
+    acc += stem_into(.English, "internationalization", mut tight)?
+    // Error paths must allocate zero heap bytes
+    let tiny: [u8; 4] = [0u8; 4]
+    assert (try stem_into(.English, "internationalization", mut tiny)).is_err()
+    acc
+}
+
+@budget(max_heap_allocs: 0)
+priv fn proof_zero_alloc_portuguese() -> u64 fails { StemError } {
+    let out: [u8; 64] = [0u8; 64]
+    let acc: u64 = 0u64
+    acc += stem_into(.Portuguese, "corações", mut out)?
+    acc += stem_into(.Portuguese, "comunicação", mut out)?
+    acc += stem_into(.Portuguese, "possibilidade", mut out)?
+    acc += stem_into(.Portuguese, "inteligência", mut out)?
+    acc += stem_into(.Portuguese, "rapidamente", mut out)?
+    acc += stem_into(.Portuguese, "passaríamos", mut out)?
+    acc += stem_into(.Portuguese, "paguem", mut out)?
+    acc += stem_into(.Portuguese, "criança", mut out)?
+    acc
+}
+
+@budget(max_heap_allocs: 0)
+priv fn proof_zero_alloc_spanish() -> u64 fails { StemError } {
+    let out: [u8; 64] = [0u8; 64]
+    let acc: u64 = 0u64
+    acc += stem_into(.Spanish, "decírselo", mut out)?
+    acc += stem_into(.Spanish, "acusándolos", mut out)?
+    acc += stem_into(.Spanish, "administración", mut out)?
+    acc += stem_into(.Spanish, "construyendo", mut out)?
+    acc += stem_into(.Spanish, "invertirían", mut out)?
+    acc += stem_into(.Spanish, "lleguen", mut out)?
+    acc += stem_into(.Spanish, "teléfono", mut out)?
+    acc += stem_into(.Spanish, "rápidamente", mut out)?
+    acc
+}
+
+@budget(max_heap_allocs: 0)
+priv fn proof_zero_alloc_french() -> u64 fails { StemError } {
+    let out: [u8; 64] = [0u8; 64]
+    let acc: u64 = 0u64
+    acc += stem_into(.French, "l'arbre", mut out)?
+    acc += stem_into(.French, "constamment", mut out)?
+    acc += stem_into(.French, "patiemment", mut out)?
+    acc += stem_into(.French, "établissements", mut out)?
+    acc += stem_into(.French, "naïve", mut out)?
+    acc += stem_into(.French, "héroïque", mut out)?
+    acc += stem_into(.French, "chantaient", mut out)?
+    acc += stem_into(.French, "palais", mut out)?
+    acc += stem_into(.French, "répéter", mut out)?
+    acc
+}
+
+@budget(max_heap_allocs: 0)
+priv fn proof_zero_alloc_german() -> u64 fails { StemError } {
+    let out: [u8; 64] = [0u8; 64]
+    let acc: u64 = 0u64
+    acc += stem_into(.German, "straße", mut out)?
+    acc += stem_into(.German, "möglichkeit", mut out)?
+    acc += stem_into(.German, "freundlichkeit", mut out)?
+    acc += stem_into(.German, "erkenntnisse", mut out)?
+    acc += stem_into(.German, "geordnet", mut out)?
+    acc += stem_into(.German, "arbeitet", mut out)?
+    acc += stem_into(.German, "künstlerinnen", mut out)?
+    acc += stem_into(.German, "geht's", mut out)?
+    acc
+}
+
+@budget(max_heap_allocs: 0)
+priv fn proof_zero_alloc_italian() -> u64 fails { StemError } {
+    let out: [u8; 64] = [0u8; 64]
+    let acc: u64 = 0u64
+    acc += stem_into(.Italian, "dell'acqua", mut out)?
+    acc += stem_into(.Italian, "accomodandosi", mut out)?
+    acc += stem_into(.Italian, "comunicazione", mut out)?
+    acc += stem_into(.Italian, "finirebbero", mut out)?
+    acc += stem_into(.Italian, "possibilità", mut out)?
+    acc += stem_into(.Italian, "alberghi", mut out)?
+    acc += stem_into(.Italian, "divani", mut out)?
+    acc += stem_into(.Italian, "perché", mut out)?
+    acc
+}
+
+@budget(max_heap_allocs: 0)
+priv fn proof_zero_alloc_in_place_and_env() -> u64 fails { StemError } {
+    let buf: [u8; 32] = [0u8; 32]
+    // "running" -> "run"
+    buf[0u64] = 0x72u8
+    buf[1u64] = 0x75u8
+    buf[2u64] = 0x6Eu8
+    buf[3u64] = 0x6Eu8
+    buf[4u64] = 0x69u8
+    buf[5u64] = 0x6Eu8
+    buf[6u64] = 0x67u8
+    let s: Stemmer = Stemmer.create(.English)
+    let n1: u64 = s.stem_bytes_in_place(mut buf, 7u64)?
+    assert n1 == 3u64
+    assert std.bytes.eq(buf[0u64..3u64], "run")
+
+    // Direct SnowballEnv operations under max_heap_allocs: 0
+    let env: SnowballEnv = SnowballEnv.create(3u64)
+    assert env.eq_s(buf, "ru")
+    assert env.eq_s_b(buf, "u")
+    env.bra = 1i32
+    env.ket = 3i32
+    assert env.slice_from(mut buf, "an")
+    assert env.insert(mut buf, 0i32, 0i32, "g")
+    env.limit_backward = 0i32
+    env.cursor = env.limit
+    let tbl: [Among; 2] = [
+        Among.new("an", -1i32, 1i32),
+        Among.new("ran", 0i32, 2i32),
+    ]
+    let m: i32 = env.find_among_b(buf, tbl)
+    assert m == 2i32
+    n1 + env.current_len()
+}
+
+test "budget_zero_alloc_english" {
+    assert proof_zero_alloc_english()? > 50u64
+}
+
+test "budget_zero_alloc_portuguese" {
+    assert proof_zero_alloc_portuguese()? > 35u64
+}
+
+test "budget_zero_alloc_spanish" {
+    assert proof_zero_alloc_spanish()? > 35u64
+}
+
+test "budget_zero_alloc_french" {
+    assert proof_zero_alloc_french()? > 40u64
+}
+
+test "budget_zero_alloc_german" {
+    assert proof_zero_alloc_german()? > 40u64
+}
+
+test "budget_zero_alloc_italian" {
+    assert proof_zero_alloc_italian()? > 35u64
+}
+
+test "budget_zero_alloc_in_place_and_env" {
+    assert proof_zero_alloc_in_place_and_env()? == 7u64
+}
+
+// ---------------------------------------------------------------------------
+// 2. `std.Tape` Property Tests (UTF-8 Validity, Termination, Equivalence)
+// ---------------------------------------------------------------------------
+
+/// Alphabet mixing ASCII lowercase letters, apostrophe, and common accented
+/// Latin-1 vowels/consonants across EN/PT/ES/FR/DE/IT.
+priv const PROP_UTF8_TOKENS: [u8; 74] = [
+    // 26 ASCII a..z
+    0x61u8, 0x62u8, 0x63u8, 0x64u8, 0x65u8, 0x66u8, 0x67u8, 0x68u8,
+    0x69u8, 0x6Au8, 0x6Bu8, 0x6Cu8, 0x6Du8, 0x6Eu8, 0x6Fu8, 0x70u8,
+    0x71u8, 0x72u8, 0x73u8, 0x74u8, 0x75u8, 0x76u8, 0x77u8, 0x78u8,
+    0x79u8, 0x7Au8,
+    // apostrophe '\'' (0x27) + uppercase markers Y, U, I, H
+    0x27u8, 0x59u8, 0x55u8, 0x49u8, 0x48u8, 0x7Eu8,
+    // 21 two-byte UTF-8 Latin-1 accented letters (0xC3 XX):
+    // à á â ã ä ç è é ê ë ì í î ï ñ ò ó ô õ ö ù ú û ü ß -> first 21 pairs = 42 bytes
+    0xC3u8, 0xA0u8, 0xC3u8, 0xA1u8, 0xC3u8, 0xA2u8, 0xC3u8, 0xA3u8,
+    0xC3u8, 0xA4u8, 0xC3u8, 0xA7u8, 0xC3u8, 0xA8u8, 0xC3u8, 0xA9u8,
+    0xC3u8, 0xAAu8, 0xC3u8, 0xABu8, 0xC3u8, 0xACu8, 0xC3u8, 0xADu8,
+    0xC3u8, 0xAEu8, 0xC3u8, 0xAFu8, 0xC3u8, 0xB3u8, 0xC3u8, 0xB5u8,
+    0xC3u8, 0xB6u8, 0xC3u8, 0xB9u8, 0xC3u8, 0xBAu8, 0xC3u8, 0xBCu8,
+    0xC3u8, 0x9Fu8,
+]
+
+/// Generate a random valid UTF-8 word into `dst`, returning its byte length.
+priv fn gen_utf8_word(mut t: std.Tape, mut dst: [u8]) -> u64 {
+    let chars: u64 = t.pick(22u64)
+    let pos: u64 = 0u64
+    let i: u64 = 0u64
+    while i < chars && pos + 2u64 <= dst.len() {
+        let kind: u64 = t.pick(10u64)
+        if kind < 7u64 {
+            let idx: u64 = t.pick(26u64)
+            dst[pos] = PROP_UTF8_TOKENS[idx]
+            pos += 1u64
+        } else if kind == 7u64 {
+            let idx: u64 = 26u64 + t.pick(6u64)
+            dst[pos] = PROP_UTF8_TOKENS[idx]
+            pos += 1u64
+        } else {
+            let pair: u64 = t.pick(21u64)
+            dst[pos] = PROP_UTF8_TOKENS[32u64 + pair * 2u64]
+            dst[pos + 1u64] = PROP_UTF8_TOKENS[32u64 + pair * 2u64 + 1u64]
+            pos += 2u64
+        }
+        i += 1u64
+    }
+    pos
+}
+
+priv fn pick_alg(mut t: std.Tape) -> Algorithm {
+    let id: u8 = t.pick(6u64).to_u8()
+    Algorithm.from_id(id) ?? .English
+}
+
+test "property_valid_utf8_and_bounded_length_all_langs" (seed: u64, mut t: std.Tape) {
+    let _ = seed
+    let word: [u8; 64] = [0u8; 64]
+    let out: [u8; 64] = [0u8; 64]
+    let wlen: u64 = gen_utf8_word(mut t, mut word)
+    let alg: Algorithm = pick_alg(mut t)
+
+    let slen: u64 = stem_into(alg, word[0u64..wlen], mut out)?
+    // Output must ALWAYS be valid UTF-8 and never grow past input byte length
+    assert slen <= wlen
+    assert find_invalid_utf8(out[0u64..slen]) == .None
+}
+
+test "property_equivalence_stem_into_in_place_and_stem_str" (seed: u64, mut t: std.Tape) {
+    let _ = seed
+    let word: [u8; 64] = [0u8; 64]
+    let out: [u8; 64] = [0u8; 64]
+    let inplace: [u8; 64] = [0u8; 64]
+    let wlen: u64 = gen_utf8_word(mut t, mut word)
+    let alg: Algorithm = pick_alg(mut t)
+
+    let i: u64 = 0u64
+    while i < wlen {
+        inplace[i] = word[i]
+        i += 1u64
+    }
+
+    let n1: u64 = stem_into(alg, word[0u64..wlen], mut out)?
+    let n2: u64 = stem_bytes_in_place(alg, mut inplace, wlen)?
+    assert n1 == n2
+    assert std.bytes.eq(out[0u64..n1], inplace[0u64..n2])
+
+    let b: std.bytes.Bytes = std.bytes.Bytes.with_capacity(wlen)
+    b.push_bytes(word[0u64..wlen])
+    let ws: str = b.into_str_lossy()
+    let s_out: str = Stemmer.create(alg).stem(ws)
+    assert s_out.len() == n1
+    assert std.bytes.eq(out[0u64..n1], s_out)
+}
+
+test "property_termination_on_suffix_stacked_words" (seed: u64, mut t: std.Tape) {
+    let _ = seed
+    let alg: Algorithm = pick_alg(mut t)
+    let word: [u8; 96] = [0u8; 96]
+    let out: [u8; 96] = [0u8; 96]
+    let pos: u64 = gen_utf8_word(mut t, mut word[0u64..40u64])
+
+    // Append morphological suffixes to stress every multi-step rule & guard
+    let suffix_idx: u64 = t.pick(12u64)
+    let suf: str = match suffix_idx {
+        0u64 => "ization",
+        1u64 => "ational",
+        2u64 => "emente",
+        3u64 => "ações",
+        4u64 => "ándoselo",
+        5u64 => "issements",
+        6u64 => "amment",
+        7u64 => "lichkeit",
+        8u64 => "erinnen",
+        9u64 => "erebbero",
+        10u64 => "andogli",
+        _ => "ingly",
+    }
+    let j: u64 = 0u64
+    while j < suf.len() && pos < 96u64 {
+        word[pos] = suf.byte(j)
+        pos += 1u64
+        j += 1u64
+    }
+
+    let n1: u64 = stem_into(alg, word[0u64..pos], mut out)?
+    assert n1 <= pos
+    assert find_invalid_utf8(out[0u64..n1]) == .None
+    // Stemming the stem again must also terminate cleanly with valid UTF-8
+    let out2: [u8; 96] = [0u8; 96]
+    let n2: u64 = stem_into(alg, out[0u64..n1], mut out2)?
+    assert n2 <= n1
+    assert find_invalid_utf8(out2[0u64..n2]) == .None
+}
+
+test "property_tight_buffer_matches_full_buffer_or_buffer_too_small" (seed: u64, mut t: std.Tape) {
+    let _ = seed
+    let word: [u8; 48] = [0u8; 48]
+    let full_out: [u8; 48] = [0u8; 48]
+    let wlen: u64 = gen_utf8_word(mut t, mut word)
+    let alg: Algorithm = pick_alg(mut t)
+
+    let full_len: u64 = stem_into(alg, word[0u64..wlen], mut full_out)?
+    let cap: u64 = t.pick(wlen + 2u64)
+    let tight_storage: [u8; 64] = [0u8; 64]
+    let res: Result<u64, StemError> = try stem_into(
+        alg,
+        word[0u64..wlen],
+        mut tight_storage[0u64..cap],
+    )
+    if full_len <= cap {
+        assert res is .Ok(got) && got == full_len
+        assert std.bytes.eq(tight_storage[0u64..full_len], full_out[0u64..full_len])
+    } else {
+        assert res is .Err(StemError { kind: .BufferTooSmall, .. })
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 3. Zero-Trap Fuzz Tests on Arbitrary Raw Bytes
+// ---------------------------------------------------------------------------
+
+test "fuzz_arbitrary_bytes_never_traps_all_6_languages" (seed: u64, mut t: std.Tape) {
+    let _ = seed
+    let raw: [u8; 64] = [0u8; 64]
+    let out: [u8; 64] = [0u8; 64]
+    let n: u64 = t.pick(65u64)
+    let i: u64 = 0u64
+    while i < n {
+        raw[i] = t.pick(256u64).to_u8()
+        i += 1u64
+    }
+
+    let is_valid: bool = find_invalid_utf8(raw[0u64..n]).is_none()
+    let algs: [Algorithm; 6] = [.English, .Portuguese, .Spanish, .French, .German, .Italian]
+    let a: u64 = 0u64
+    while a < 6u64 {
+        let res: Result<u64, StemError> = try stem_into(algs[a], raw[0u64..n], mut out)
+        if is_valid {
+            assert res is .Ok(slen) && slen <= n
+            if res is .Ok(slen) {
+                assert find_invalid_utf8(out[0u64..slen]).is_none()
+            }
+        } else {
+            assert res is .Err(StemError { kind: .InvalidUtf8, .. })
+        }
+        a += 1u64
+    }
+}
+
+test "fuzz_env_direct_ops_never_trap" (seed: u64, mut t: std.Tape) {
+    let _ = seed
+    let buf: [u8; 32] = [0u8; 32]
+    let len: u64 = t.pick(24u64)
+    let i: u64 = 0u64
+    while i < len {
+        buf[i] = t.pick(256u64).to_u8()
+        i += 1u64
+    }
+    let env: SnowballEnv = SnowballEnv.create(len)
+    let _ = env.hop(buf, t.pick(10u64).to_i32())
+    let _ = env.in_grouping(buf, EN_G_V, 97u32, 121u32)
+    let _ = env.go_out_grouping(buf, EN_G_V, 97u32, 121u32)
+    let _ = env.out_grouping_b(buf, EN_G_V, 97u32, 121u32)
+    let _ = env.go_in_grouping_b(buf, EN_G_V, 97u32, 121u32)
+    let _ = env.hop_back(buf, t.pick(10u64).to_i32())
+    let _ = env.eq_s(buf, "ab")
+    let _ = env.eq_s_b(buf, "xy")
+    assert env.cursor >= 0i32 && env.cursor <= env.limit
+}

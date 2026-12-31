@@ -1,0 +1,22 @@
+/// Pure Blood zero-allocation Snowball stemming library with 100% bit-for-bit
+/// parity against `rust-stemmers 2.0.0` (Snowball 3.2.1) across six major
+/// languages: English (Porter2), Portuguese, Spanish, French, German, and
+/// Italian.
+///
+/// Includes the complete mutable zero-allocation `SnowballEnv` runtime
+/// (`in_grouping`, `out_grouping`, `in_grouping_b`, `out_grouping_b`,
+/// `go_in_grouping`, `go_out_grouping`, `go_in_grouping_b`, `go_out_grouping_b`,
+/// `find_among`, `find_among_b`, `slice_from`, `slice_del`, `insert`, `eq_s`,
+/// `eq_s_b`, `next_char`, `previous_char`, `hop`, `hop_back`), `@derive(Copy)`
+/// `Algorithm` and `Stemmer` types, zero-allocation `stem_into` and
+/// `stem_bytes_in_place` proven under `@budget(max_heap_allocs: 0)`, and
+/// ergonomic `stem(word: str) -> str`.
+///
+/// Zero capabilities (`caps: []`), zero `unsafe`, zero external dependencies,
+/// freestanding `wasm32-unknown-unknown` compatible.
+Package {
+    name: "snowball_stemmer"
+    version: "0.1.0"
+    src: "."
+    caps: []
+}

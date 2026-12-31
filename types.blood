@@ -1,0 +1,157 @@
+/// Core types for `snowball_stemmer`: [[Algorithm]], [[Stemmer]],
+/// [[StemErrorKind]], and [[StemError]].
+///
+/// Full semantic parity with `rust-stemmers 2.0.0` (Snowball 3.2.1) across six
+/// major global languages: English (Porter2), Portuguese, Spanish, French,
+/// German, and Italian.
+namespace snowball_stemmer
+
+/// Supported Snowball 3.2.1 stemming algorithms.
+@derive(Copy, Eq, Hash, Show)
+pub enum Algorithm {
+    /// English (Porter2 / Snowball English 3.2.1).
+    English
+    /// Portuguese (Snowball Portuguese 3.2.1).
+    Portuguese
+    /// Spanish (Snowball Spanish 3.2.1).
+    Spanish
+    /// French (Snowball French 3.2.1).
+    French
+    /// German (Snowball German 3.2.1).
+    German
+    /// Italian (Snowball Italian 3.2.1).
+    Italian
+}
+
+/// Stable numeric identifier (`0..=5`) for an [[Algorithm]].
+@inline(always)
+pub fn Algorithm.id(alg: Algorithm) -> u8 {
+    match alg {
+        .English => 0u8,
+        .Portuguese => 1u8,
+        .Spanish => 2u8,
+        .French => 3u8,
+        .German => 4u8,
+        .Italian => 5u8,
+    }
+}
+
+/// Decode an [[Algorithm]] from its numeric identifier (`0..=5`).
+@inline(always)
+pub fn Algorithm.from_id(id: u8) -> Option<Algorithm> {
+    match id {
+        0u8 => .Some(.English),
+        1u8 => .Some(.Portuguese),
+        2u8 => .Some(.Spanish),
+        3u8 => .Some(.French),
+        4u8 => .Some(.German),
+        5u8 => .Some(.Italian),
+        _ => .None,
+    }
+}
+
+/// Canonical English name of `alg` (e.g. `"english"`, `"portuguese"`).
+@inline(always)
+pub fn Algorithm.name(alg: Algorithm) -> str {
+    match alg {
+        .English => "english",
+        .Portuguese => "portuguese",
+        .Spanish => "spanish",
+        .French => "french",
+        .German => "german",
+        .Italian => "italian",
+    }
+}
+
+/// ISO 639-1 two-letter language code (`"en"`, `"pt"`, `"es"`, `"fr"`, `"de"`, `"it"`).
+@inline(always)
+pub fn Algorithm.iso_code(alg: Algorithm) -> str {
+    match alg {
+        .English => "en",
+        .Portuguese => "pt",
+        .Spanish => "es",
+        .French => "fr",
+        .German => "de",
+        .Italian => "it",
+    }
+}
+
+/// Parse an [[Algorithm]] from a lowercase name or ISO 639-1 code
+/// (`"en"`/`"english"`, `"pt"`/`"portuguese"`, `"es"`/`"spanish"`,
+/// `"fr"`/`"french"`, `"de"`/`"ger"`/`"german"`, `"it"`/`"italian"`).
+pub fn Algorithm.parse(s: str) -> Option<Algorithm> {
+    if s == "en" || s == "english" || s == "porter2" {
+        return .Some(.English)
+    }
+    if s == "pt" || s == "portuguese" {
+        return .Some(.Portuguese)
+    }
+    if s == "es" || s == "spanish" {
+        return .Some(.Spanish)
+    }
+    if s == "fr" || s == "french" {
+        return .Some(.French)
+    }
+    if s == "de" || s == "ger" || s == "german" {
+        return .Some(.German)
+    }
+    if s == "it" || s == "italian" {
+        return .Some(.Italian)
+    }
+    .None
+}
+
+/// Specific reason a zero-allocation stemming operation failed.
+@derive(Copy, Eq, Hash, Show)
+pub enum StemErrorKind {
+    /// Destination buffer did not have enough space for the stemmed UTF-8 bytes.
+    BufferTooSmall
+    /// Input byte slice was not valid UTF-8.
+    InvalidUtf8
+    /// Caller-supplied active length exceeded the mutable buffer length or `i32.MAX`.
+    InvalidLength
+}
+
+/// Zero-allocation error returned by [[stem_into]] and [[stem_bytes_in_place]].
+@derive(Copy, Eq, Hash, Show)
+pub struct StemError {
+    pub kind: StemErrorKind
+    pub required: u64
+    pub capacity: u64
+}
+
+/// Construct a `BufferTooSmall` [[StemError]].
+@inline(always)
+pub fn StemError.buffer_too_small(required: u64, capacity: u64) -> StemError {
+    StemError { kind: .BufferTooSmall, required, capacity }
+}
+
+/// Construct an `InvalidUtf8` [[StemError]] recording the offending byte offset in `required`.
+@inline(always)
+pub fn StemError.invalid_utf8(at: u64) -> StemError {
+    StemError { kind: .InvalidUtf8, required: at, capacity: 0u64 }
+}
+
+/// Construct an `InvalidLength` [[StemError]].
+@inline(always)
+pub fn StemError.invalid_length(len: u64, capacity: u64) -> StemError {
+    StemError { kind: .InvalidLength, required: len, capacity }
+}
+
+/// Lightweight, copyable handle bound to a specific Snowball [[Algorithm]].
+@derive(Copy, Eq, Hash, Show)
+pub struct Stemmer {
+    pub algorithm: Algorithm
+}
+
+/// Create a new [[Stemmer]] for `alg` (parity with `rust_stemmers::Stemmer::create`).
+@inline(always)
+pub fn Stemmer.create(alg: Algorithm) -> Stemmer {
+    Stemmer { algorithm: alg }
+}
+
+/// Return the [[Algorithm]] configured for this [[Stemmer]].
+@inline(always)
+pub fn Stemmer.algorithm(s: Stemmer) -> Algorithm {
+    s.algorithm
+}

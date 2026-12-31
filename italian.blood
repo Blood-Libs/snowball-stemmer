@@ -1,0 +1,464 @@
+/// Italian (Snowball 3.2.1) stemming algorithm.
+///
+/// Exact bit-for-bit parity with `rust-stemmers 2.0.0`
+/// (`src/snowball/algorithms/italian.rs`, Snowball 3.2.1).
+namespace snowball_stemmer
+
+/// Strip leading Italian elision prefix (`all'`, `d'`, `dall'`, ..., `v'`, `A_0`).
+@inline
+priv fn it_elision(mut env: SnowballEnv, mut buf: [u8]) {
+    let v1: i32 = env.cursor
+    env.bra = env.cursor
+    if find_among_packed(mut env, buf, IT_POOL, IT_A_0) != 0i32 {
+        env.ket = env.cursor
+        if env.cursor < env.limit {
+            env.slice_del(mut buf)
+        }
+    }
+    env.cursor = v1
+}
+
+/// Prelude: convert acute accents to grave (`A_1`), `qu -> qU`, and `u`/`i` between
+/// vowels to `U`/`I`.
+@inline
+priv fn it_prelude(mut env: SnowballEnv, mut buf: [u8]) {
+    let v2: i32 = env.cursor
+    let v3: i32 = env.cursor
+    loop {
+        let v4: i32 = env.cursor
+        env.bra = env.cursor
+        let av: i32 = find_among_packed(mut env, buf, IT_POOL, IT_A_1)
+        env.ket = env.cursor
+        match av {
+            1i32 => { let _ = env.slice_from(mut buf, "à") }
+            2i32 => { let _ = env.slice_from(mut buf, "è") }
+            3i32 => { let _ = env.slice_from(mut buf, "ì") }
+            4i32 => { let _ = env.slice_from(mut buf, "ò") }
+            5i32 => { let _ = env.slice_from(mut buf, "ù") }
+            6i32 => { let _ = env.slice_from(mut buf, "qU") }
+            7i32 => {
+                if env.cursor >= env.limit {
+                    env.cursor = v4
+                    break
+                }
+                env.next_char(buf)
+            }
+            _ => {}
+        }
+    }
+
+    env.cursor = v3
+    loop {
+        let v5: i32 = env.cursor
+        let matched: bool = false
+        loop {
+            let v6: i32 = env.cursor
+            if env.in_grouping(buf, IT_G_V, 97u32, 249u32) {
+                env.bra = env.cursor
+                let v7: i32 = env.cursor
+                if env.eq_s(buf, "u") {
+                    env.ket = env.cursor
+                    if env.in_grouping(buf, IT_G_V, 97u32, 249u32) {
+                        let _ = env.slice_from(mut buf, "U")
+                        env.cursor = v6
+                        matched = true
+                        break
+                    }
+                }
+                env.cursor = v7
+                if env.eq_s(buf, "i") {
+                    env.ket = env.cursor
+                    if env.in_grouping(buf, IT_G_V, 97u32, 249u32) {
+                        let _ = env.slice_from(mut buf, "I")
+                        env.cursor = v6
+                        matched = true
+                        break
+                    }
+                }
+            }
+            env.cursor = v6
+            if env.cursor >= env.limit {
+                break
+            }
+            env.next_char(buf)
+        }
+        if !matched {
+            env.cursor = v5
+            break
+        }
+    }
+    env.cursor = v2
+}
+
+/// Compute Italian regions `RV` (including `"divan"` exception), `R1`, and `R2`.
+@inline
+priv fn it_mark_regions(mut env: SnowballEnv, buf: [u8]) -> Regions {
+    let pv: i32 = env.limit
+    let p1: i32 = env.limit
+    let p2: i32 = env.limit
+
+    let v8: i32 = env.cursor
+    let found_rv: bool = false
+    let v9: i32 = env.cursor
+    if env.in_grouping(buf, IT_G_V, 97u32, 249u32) {
+        let v10: i32 = env.cursor
+        if env.out_grouping(buf, IT_G_V, 97u32, 249u32)
+            && env.go_out_grouping(buf, IT_G_V, 97u32, 249u32)
+        {
+            env.next_char(buf)
+            found_rv = true
+        } else {
+            env.cursor = v10
+            if env.in_grouping(buf, IT_G_V, 97u32, 249u32)
+                && env.go_in_grouping(buf, IT_G_V, 97u32, 249u32)
+            {
+                env.next_char(buf)
+                found_rv = true
+            }
+        }
+    }
+    if !found_rv {
+        env.cursor = v9
+        if env.eq_s(buf, "divan") {
+            found_rv = true
+        }
+    }
+    if !found_rv {
+        env.cursor = v9
+        if env.out_grouping(buf, IT_G_V, 97u32, 249u32) {
+            let v11: i32 = env.cursor
+            if env.out_grouping(buf, IT_G_V, 97u32, 249u32)
+                && env.go_out_grouping(buf, IT_G_V, 97u32, 249u32)
+            {
+                env.next_char(buf)
+                found_rv = true
+            } else {
+                env.cursor = v11
+                if env.in_grouping(buf, IT_G_V, 97u32, 249u32) && env.cursor < env.limit {
+                    env.next_char(buf)
+                    found_rv = true
+                }
+            }
+        }
+    }
+    if found_rv {
+        pv = env.cursor
+    }
+    env.cursor = v8
+
+    let v12: i32 = env.cursor
+    if env.go_out_grouping(buf, IT_G_V, 97u32, 249u32) {
+        env.next_char(buf)
+        if env.go_in_grouping(buf, IT_G_V, 97u32, 249u32) {
+            env.next_char(buf)
+            p1 = env.cursor
+            if env.go_out_grouping(buf, IT_G_V, 97u32, 249u32) {
+                env.next_char(buf)
+                if env.go_in_grouping(buf, IT_G_V, 97u32, 249u32) {
+                    env.next_char(buf)
+                    p2 = env.cursor
+                }
+            }
+        }
+    }
+    env.cursor = v12
+    Regions { pv, p1, p2 }
+}
+
+/// Step 0: attached pronoun (`A_3` + `A_4`).
+@inline
+priv fn it_attached_pronoun(mut env: SnowballEnv, mut buf: [u8], pv: i32) {
+    env.ket = env.cursor
+    if env.cursor - 1i32 <= env.limit_backward
+        || !byte_in_mask(buf[(env.cursor - 1i32).to_u64()], 3u8, 33314u32)
+    {
+        return
+    }
+    if find_among_b_packed(mut env, buf, IT_POOL, IT_A_3) == 0i32 {
+        return
+    }
+    env.bra = env.cursor
+    if env.cursor - 1i32 <= env.limit_backward {
+        return
+    }
+    let last2: u8 = buf[(env.cursor - 1i32).to_u64()]
+    if last2 != 111u8 && last2 != 114u8 {
+        return
+    }
+    let av: i32 = find_among_b_packed(mut env, buf, IT_POOL, IT_A_4)
+    if av == 0i32 || pv > env.cursor {
+        return
+    }
+    if av == 1i32 {
+        env.slice_del(mut buf)
+    } else if av == 2i32 {
+        let _ = env.slice_from(mut buf, "e")
+    }
+}
+
+/// Step 1: standard suffixes (`A_7`, `A_5`, `A_6`). Returns `true` if applied.
+@inline
+priv fn it_standard_suffix(mut env: SnowballEnv, mut buf: [u8], reg: Regions) -> bool {
+    env.ket = env.cursor
+    let av: i32 = find_among_b_packed(mut env, buf, IT_POOL, IT_A_7)
+    if av == 0i32 {
+        return false
+    }
+    env.bra = env.cursor
+    match av {
+        1i32 => {
+            if reg.p2 > env.cursor {
+                return false
+            }
+            env.slice_del(mut buf)
+        }
+        2i32 => {
+            if reg.p2 > env.cursor {
+                return false
+            }
+            env.slice_del(mut buf)
+            let v16: i32 = env.limit - env.cursor
+            env.ket = env.cursor
+            let ok_inner: bool = false
+            if env.eq_s_b(buf, "ic") {
+                env.bra = env.cursor
+                if reg.p2 <= env.cursor {
+                    env.slice_del(mut buf)
+                    ok_inner = true
+                }
+            }
+            if !ok_inner {
+                env.cursor = env.limit - v16
+            }
+        }
+        3i32 => {
+            if reg.p2 > env.cursor {
+                return false
+            }
+            let _ = env.slice_from(mut buf, "log")
+        }
+        4i32 => {
+            if reg.p2 > env.cursor {
+                return false
+            }
+            let _ = env.slice_from(mut buf, "u")
+        }
+        5i32 => {
+            if reg.p2 > env.cursor {
+                return false
+            }
+            let _ = env.slice_from(mut buf, "ente")
+        }
+        6i32 => {
+            if reg.pv > env.cursor {
+                return false
+            }
+            env.slice_del(mut buf)
+        }
+        7i32 => {
+            if reg.p1 > env.cursor {
+                return false
+            }
+            env.slice_del(mut buf)
+            let v17: i32 = env.limit - env.cursor
+            env.ket = env.cursor
+            let ok_inner: bool = false
+            if env.cursor - 1i32 > env.limit_backward
+                && byte_in_mask(buf[(env.cursor - 1i32).to_u64()], 3u8, 4722696u32)
+            {
+                let av5: i32 = find_among_b_packed(mut env, buf, IT_POOL, IT_A_5)
+                if av5 != 0i32 {
+                    env.bra = env.cursor
+                    if reg.p2 <= env.cursor {
+                        env.slice_del(mut buf)
+                        if av5 == 1i32 {
+                            env.ket = env.cursor
+                            if env.eq_s_b(buf, "at") {
+                                env.bra = env.cursor
+                                if reg.p2 <= env.cursor {
+                                    env.slice_del(mut buf)
+                                    ok_inner = true
+                                }
+                            }
+                        } else {
+                            ok_inner = true
+                        }
+                    }
+                }
+            }
+            if !ok_inner {
+                env.cursor = env.limit - v17
+            }
+        }
+        8i32 => {
+            if reg.p2 > env.cursor {
+                return false
+            }
+            env.slice_del(mut buf)
+            let v18: i32 = env.limit - env.cursor
+            env.ket = env.cursor
+            let ok_inner: bool = false
+            if env.cursor - 1i32 > env.limit_backward
+                && byte_in_mask(buf[(env.cursor - 1i32).to_u64()], 3u8, 4198408u32)
+                && find_among_b_packed(mut env, buf, IT_POOL, IT_A_6) != 0i32
+            {
+                env.bra = env.cursor
+                if reg.p2 <= env.cursor {
+                    env.slice_del(mut buf)
+                    ok_inner = true
+                }
+            }
+            if !ok_inner {
+                env.cursor = env.limit - v18
+            }
+        }
+        9i32 => {
+            if reg.p2 > env.cursor {
+                return false
+            }
+            env.slice_del(mut buf)
+            let v19: i32 = env.limit - env.cursor
+            env.ket = env.cursor
+            let ok_inner: bool = false
+            if env.eq_s_b(buf, "at") {
+                env.bra = env.cursor
+                if reg.p2 <= env.cursor {
+                    env.slice_del(mut buf)
+                    env.ket = env.cursor
+                    if env.eq_s_b(buf, "ic") {
+                        env.bra = env.cursor
+                        if reg.p2 <= env.cursor {
+                            env.slice_del(mut buf)
+                            ok_inner = true
+                        }
+                    }
+                }
+            }
+            if !ok_inner {
+                env.cursor = env.limit - v19
+            }
+        }
+        _ => {}
+    }
+    true
+}
+
+/// Step 2: verb suffixes in `RV` (`A_8`).
+@inline
+priv fn it_verb_suffix(mut env: SnowballEnv, mut buf: [u8], pv: i32) {
+    if env.cursor < pv {
+        return
+    }
+    let v20: i32 = env.limit_backward
+    env.limit_backward = pv
+    env.ket = env.cursor
+    if find_among_b_packed(mut env, buf, IT_POOL, IT_A_8) == 0i32 {
+        env.limit_backward = v20
+        return
+    }
+    env.bra = env.cursor
+    env.slice_del(mut buf)
+    env.limit_backward = v20
+}
+
+/// Step 3: vowel suffix (`G_AEIO` + optional `i`) and `ch`/`gh` -> `c`/`g`.
+@inline
+priv fn it_vowel_suffix(mut env: SnowballEnv, mut buf: [u8], pv: i32) {
+    let v22: i32 = env.limit - env.cursor
+    env.ket = env.cursor
+    let ok_v: bool = false
+    if env.in_grouping_b(buf, IT_G_AEIO, 97u32, 242u32) {
+        env.bra = env.cursor
+        if pv <= env.cursor {
+            env.slice_del(mut buf)
+            env.ket = env.cursor
+            if env.eq_s_b(buf, "i") {
+                env.bra = env.cursor
+                if pv <= env.cursor {
+                    env.slice_del(mut buf)
+                    ok_v = true
+                }
+            }
+        }
+    }
+    if !ok_v {
+        env.cursor = env.limit - v22
+    }
+
+    let v23: i32 = env.limit - env.cursor
+    env.ket = env.cursor
+    let ok_h: bool = false
+    if env.eq_s_b(buf, "h") {
+        env.bra = env.cursor
+        if env.in_grouping_b(buf, IT_G_CG, 99u32, 103u32) && pv <= env.cursor {
+            env.slice_del(mut buf)
+            ok_h = true
+        }
+    }
+    if !ok_h {
+        env.cursor = env.limit - v23
+    }
+}
+
+/// Postlude: restore `I -> i` and `U -> u` (`A_2`).
+@inline
+priv fn it_postlude(mut env: SnowballEnv, mut buf: [u8]) {
+    let v24: i32 = env.cursor
+    loop {
+        let v25: i32 = env.cursor
+        env.bra = env.cursor
+        let av: i32 = if env.cursor >= env.limit {
+            3i32
+        } else {
+            let b0: u8 = buf[env.cursor.to_u64()]
+            if b0 != 73u8 && b0 != 85u8 {
+                3i32
+            } else {
+                find_among_packed(mut env, buf, IT_POOL, IT_A_2)
+            }
+        }
+        env.ket = env.cursor
+        match av {
+            1i32 => { let _ = env.slice_from(mut buf, "i") }
+            2i32 => { let _ = env.slice_from(mut buf, "u") }
+            3i32 => {
+                if env.cursor >= env.limit {
+                    env.cursor = v25
+                    break
+                }
+                env.next_char(buf)
+            }
+            _ => {}
+        }
+    }
+    env.cursor = v24
+}
+
+/// Run the Italian (Snowball 3.2.1) stemmer in place on `env` + `buf`.
+pub fn stem_italian(mut env: SnowballEnv, mut buf: [u8]) {
+    it_elision(mut env, mut buf)
+    it_prelude(mut env, mut buf)
+    let reg: Regions = it_mark_regions(mut env, buf)
+
+    env.limit_backward = env.cursor
+    env.cursor = env.limit
+
+    let v13: i32 = env.limit - env.cursor
+    it_attached_pronoun(mut env, mut buf, reg.pv)
+    env.cursor = env.limit - v13
+
+    let v14: i32 = env.limit - env.cursor
+    let v15: i32 = env.limit - env.cursor
+    if !it_standard_suffix(mut env, mut buf, reg) {
+        env.cursor = env.limit - v15
+        it_verb_suffix(mut env, mut buf, reg.pv)
+    }
+    env.cursor = env.limit - v14
+
+    let v21: i32 = env.limit - env.cursor
+    it_vowel_suffix(mut env, mut buf, reg.pv)
+    env.cursor = env.limit - v21
+
+    env.cursor = env.limit_backward
+    it_postlude(mut env, mut buf)
+}

@@ -1,0 +1,1109 @@
+/// Comprehensive unit and parity test suite for `snowball_stemmer`.
+///
+/// Covers every `SnowballEnv` runtime primitive, `Algorithm`/`Stemmer` APIs,
+/// all six Snowball 3.2.1 languages (English/Porter2, Portuguese, Spanish,
+/// French, German, Italian) with hundreds of official Snowball 3.2.1 pairs,
+/// short/empty/long words, multi-byte Unicode passthrough, and error paths.
+namespace snowball_stemmer
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+priv fn check_stem(alg: Algorithm, word: str, expected: str) {
+    let s: Stemmer = Stemmer.create(alg)
+    assert s.stem(word) == expected
+    assert stem(alg, word) == expected
+
+    let out: [u8; 256] = [0u8; 256]
+    let n: u64 = stem_into(alg, word, mut out) catch {
+        StemError { .. } => 9999u64,
+    }
+    assert n != 9999u64
+    assert std.bytes.eq(out[0u64..n], expected)
+
+    // Verify in-place mutation produces the exact same stem
+    let buf: [u8; 256] = [0u8; 256]
+    let wlen: u64 = word.len()
+    let i: u64 = 0u64
+    while i < wlen {
+        buf[i] = word.byte(i)
+        i += 1u64
+    }
+    let m: u64 = stem_bytes_in_place(alg, mut buf, wlen) catch {
+        StemError { .. } => 9999u64,
+    }
+    assert m == n
+    assert std.bytes.eq(buf[0u64..m], expected)
+}
+
+// ---------------------------------------------------------------------------
+// 1. Algorithm & Stemmer Metadata Tests
+// ---------------------------------------------------------------------------
+
+test "algorithm_ids_names_and_iso_codes" {
+    assert Algorithm.English.id() == 0u8
+    assert Algorithm.Portuguese.id() == 1u8
+    assert Algorithm.Spanish.id() == 2u8
+    assert Algorithm.French.id() == 3u8
+    assert Algorithm.German.id() == 4u8
+    assert Algorithm.Italian.id() == 5u8
+
+    assert Algorithm.from_id(0u8) == .Some(.English)
+    assert Algorithm.from_id(1u8) == .Some(.Portuguese)
+    assert Algorithm.from_id(2u8) == .Some(.Spanish)
+    assert Algorithm.from_id(3u8) == .Some(.French)
+    assert Algorithm.from_id(4u8) == .Some(.German)
+    assert Algorithm.from_id(5u8) == .Some(.Italian)
+    assert Algorithm.from_id(6u8) == .None
+    assert Algorithm.from_id(255u8) == .None
+
+    assert Algorithm.English.name() == "english" && Algorithm.English.iso_code() == "en"
+    assert Algorithm.Portuguese.name() == "portuguese" && Algorithm.Portuguese.iso_code() == "pt"
+    assert Algorithm.Spanish.name() == "spanish" && Algorithm.Spanish.iso_code() == "es"
+    assert Algorithm.French.name() == "french" && Algorithm.French.iso_code() == "fr"
+    assert Algorithm.German.name() == "german" && Algorithm.German.iso_code() == "de"
+    assert Algorithm.Italian.name() == "italian" && Algorithm.Italian.iso_code() == "it"
+}
+
+test "algorithm_parse_aliases_and_unknowns" {
+    assert Algorithm.parse("en") == .Some(.English)
+    assert Algorithm.parse("english") == .Some(.English)
+    assert Algorithm.parse("porter2") == .Some(.English)
+    assert Algorithm.parse("pt") == .Some(.Portuguese)
+    assert Algorithm.parse("portuguese") == .Some(.Portuguese)
+    assert Algorithm.parse("es") == .Some(.Spanish)
+    assert Algorithm.parse("spanish") == .Some(.Spanish)
+    assert Algorithm.parse("fr") == .Some(.French)
+    assert Algorithm.parse("french") == .Some(.French)
+    assert Algorithm.parse("de") == .Some(.German)
+    assert Algorithm.parse("ger") == .Some(.German)
+    assert Algorithm.parse("german") == .Some(.German)
+    assert Algorithm.parse("it") == .Some(.Italian)
+    assert Algorithm.parse("italian") == .Some(.Italian)
+    assert Algorithm.parse("") == .None
+    assert Algorithm.parse("klingon") == .None
+}
+
+test "stemmer_copy_and_methods" {
+    let s1: Stemmer = Stemmer.create(.English)
+    let s2: Stemmer = s1
+    assert s2.algorithm() == .English
+    assert s1 == s2
+    assert s1.stem("fruitlessly") == "fruitless"
+    let out: [u8; 32] = [0u8; 32]
+    let n: u64 = s1.stem_into("fruitlessly", mut out)?
+    assert std.bytes.eq(out[0u64..n], "fruitless")
+}
+
+// ---------------------------------------------------------------------------
+// 2. SnowballEnv Runtime Primitive Tests
+// ---------------------------------------------------------------------------
+
+test "env_next_and_previous_char_multibyte_utf8" {
+    // "aã€🦀b": 1 + 2 + 3 + 4 + 1 = 11 bytes
+    let buf: [u8; 16] = [
+        0x61u8,                         // 'a'
+        0xC3u8, 0xA3u8,                 // 'ã'
+        0xE2u8, 0x82u8, 0xACu8,         // '€'
+        0xF0u8, 0x9Fu8, 0xA6u8, 0x80u8, // '🦀'
+        0x62u8,                         // 'b'
+        0u8, 0u8, 0u8, 0u8, 0u8,
+    ]
+    let env: SnowballEnv = SnowballEnv.create(11u64)
+    env.next_char(buf)
+    assert env.cursor == 1i32
+    env.next_char(buf)
+    assert env.cursor == 3i32
+    env.next_char(buf)
+    assert env.cursor == 6i32
+    env.next_char(buf)
+    assert env.cursor == 10i32
+    env.next_char(buf)
+    assert env.cursor == 11i32
+    // Clamped at limit
+    env.next_char(buf)
+    assert env.cursor == 11i32
+
+    env.previous_char(buf)
+    assert env.cursor == 10i32
+    env.previous_char(buf)
+    assert env.cursor == 6i32
+    env.previous_char(buf)
+    assert env.cursor == 3i32
+    env.previous_char(buf)
+    assert env.cursor == 1i32
+    env.previous_char(buf)
+    assert env.cursor == 0i32
+    // Clamped at limit_backward
+    env.previous_char(buf)
+    assert env.cursor == 0i32
+}
+
+test "env_hop_and_hop_back_utf8" {
+    // "aã€🦀b" = 5 Unicode scalar values across 11 bytes
+    let buf: [u8; 11] = [
+        0x61u8,
+        0xC3u8, 0xA3u8,
+        0xE2u8, 0x82u8, 0xACu8,
+        0xF0u8, 0x9Fu8, 0xA6u8, 0x80u8,
+        0x62u8,
+    ]
+    let env: SnowballEnv = SnowballEnv.create(11u64)
+    assert env.hop(buf, 3i32)
+    assert env.cursor == 6i32
+    // Hopping past end returns false and leaves cursor unchanged
+    assert !env.hop(buf, 3i32)
+    assert env.cursor == 6i32
+    assert env.hop(buf, 2i32)
+    assert env.cursor == 11i32
+
+    assert env.hop_back(buf, 2i32)
+    assert env.cursor == 6i32
+    assert !env.hop_back(buf, 4i32)
+    assert env.cursor == 6i32
+    assert env.hop_back(buf, 3i32)
+    assert env.cursor == 0i32
+}
+
+test "env_eq_s_and_eq_s_b" {
+    let s: str = "coração"
+    let buf: [u8; 16] = [0u8; 16]
+    let i: u64 = 0u64
+    while i < s.len() {
+        buf[i] = s.byte(i)
+        i += 1u64
+    }
+    let env: SnowballEnv = SnowballEnv.create(s.len())
+    assert !env.eq_s(buf, "bar")
+    assert env.cursor == 0i32
+    assert env.eq_s(buf, "cora")
+    assert env.cursor == 4i32
+    assert env.eq_s(buf, "ção")
+    assert env.cursor == s.len().to_i32()
+    assert !env.eq_s(buf, "")
+
+    assert !env.eq_s_b(buf, "ãox")
+    assert env.eq_s_b(buf, "ão")
+    assert env.cursor == 6i32
+    env.limit_backward = 4i32
+    assert !env.eq_s_b(buf, "raç")
+    assert env.eq_s_b(buf, "ç")
+    assert env.cursor == 4i32
+}
+
+test "env_grouping_forward_and_backward" {
+    // Word: "strengths" (vowels = EN_G_V, 97..=121)
+    let buf: [u8; 9] = [0x73u8, 0x74u8, 0x72u8, 0x65u8, 0x6Eu8, 0x67u8, 0x74u8, 0x68u8, 0x73u8]
+    let env: SnowballEnv = SnowballEnv.create(9u64)
+
+    assert !env.in_grouping(buf, EN_G_V, 97u32, 121u32)
+    assert env.cursor == 0i32
+    assert env.out_grouping(buf, EN_G_V, 97u32, 121u32)
+    assert env.cursor == 1i32
+
+    // go_out_grouping stops AT 'e' (offset 3)
+    assert env.go_out_grouping(buf, EN_G_V, 97u32, 121u32)
+    assert env.cursor == 3i32
+    assert env.in_grouping(buf, EN_G_V, 97u32, 121u32)
+    assert env.cursor == 4i32
+
+    // go_in_grouping stops AT 'n' (offset 4, since 'n' is not vowel)
+    assert env.go_in_grouping(buf, EN_G_V, 97u32, 121u32)
+    assert env.cursor == 4i32
+
+    // Backward scan from end
+    env.cursor = env.limit
+    assert env.out_grouping_b(buf, EN_G_V, 97u32, 121u32)
+    assert env.cursor == 8i32
+    // go_out_grouping_b stops just AFTER 'e' (offset 4)
+    assert env.go_out_grouping_b(buf, EN_G_V, 97u32, 121u32)
+    assert env.cursor == 4i32
+    assert env.in_grouping_b(buf, EN_G_V, 97u32, 121u32)
+    assert env.cursor == 3i32
+    assert env.go_in_grouping_b(buf, EN_G_V, 97u32, 121u32)
+    assert env.cursor == 3i32
+}
+
+test "env_slice_from_slice_del_and_insert" {
+    let buf: [u8; 16] = [0u8; 16]
+    buf[0u64] = 0x61u8 // 'a'
+    buf[1u64] = 0x62u8 // 'b'
+    buf[2u64] = 0x63u8 // 'c'
+    buf[3u64] = 0x64u8 // 'd'
+    buf[4u64] = 0x65u8 // 'e'
+    let env: SnowballEnv = SnowballEnv.create(5u64)
+
+    // Replace middle "bc" -> "XYZ" (grow by 1): "aXYZde"
+    env.bra = 1i32
+    env.ket = 3i32
+    env.cursor = 4i32
+    assert env.slice_from(mut buf, "XYZ")
+    assert env.limit == 6i32
+    assert env.ket == 4i32
+    assert env.cursor == 5i32
+    assert std.bytes.eq(buf[0u64..6u64], "aXYZde")
+
+    // Insert "12" at offset 1..1: "a12XYZde" (bra & ket shift right by 2)
+    assert env.insert(mut buf, 1i32, 1i32, "12")
+    assert env.limit == 8i32
+    assert env.bra == 3i32
+    assert env.ket == 6i32
+    assert std.bytes.eq(buf[0u64..8u64], "a12XYZde")
+
+    // Delete middle "XYZ" via slice_del: "a12de"
+    env.slice_del(mut buf)
+    assert env.limit == 5i32
+    assert std.bytes.eq(buf[0u64..5u64], "a12de")
+
+    // Suffix truncation fast path (ket == limit): delete "de" -> "a12"
+    env.bra = 3i32
+    env.ket = 5i32
+    env.cursor = 5i32
+    env.slice_del(mut buf)
+    assert env.limit == 3i32
+    assert env.cursor == 3i32
+    assert std.bytes.eq(buf[0u64..3u64], "a12")
+
+    // Over-capacity replacement fails cleanly without mutating or trapping
+    env.bra = 0i32
+    env.ket = 0i32
+    assert !env.slice_from(mut buf, "0123456789ABCDEF")
+    assert env.limit == 3i32
+    assert std.bytes.eq(buf[0u64..3u64], "a12")
+}
+
+test "env_public_find_among_and_find_among_b" {
+    let fwd: [Among; 4] = [
+        Among.new("", -1i32, 99i32),
+        Among.new("ab", 0i32, 1i32),
+        Among.new("abc", 1i32, 2i32),
+        Among.new("z", 0i32, 3i32),
+    ]
+    let b1: [u8; 4] = [0x61u8, 0x62u8, 0x63u8, 0x64u8] // "abcd"
+    let e1: SnowballEnv = SnowballEnv.create(4u64)
+    assert e1.find_among(b1, fwd) == 2i32
+    assert e1.cursor == 3i32
+
+    let b2: [u8; 3] = [0x61u8, 0x62u8, 0x78u8] // "abx" -> fallback from abc -> ab
+    let e2: SnowballEnv = SnowballEnv.create(3u64)
+    assert e2.find_among(b2, fwd) == 1i32
+    assert e2.cursor == 2i32
+
+    let b3: [u8; 2] = [0x71u8, 0x77u8] // "qw" -> fallback to ""
+    let e3: SnowballEnv = SnowballEnv.create(2u64)
+    assert e3.find_among(b3, fwd) == 99i32
+    assert e3.cursor == 0i32
+
+    // Empty table safely returns 0
+    let empty: [Among; 0] = []
+    assert e3.find_among(b3, empty) == 0i32
+    assert e3.find_among_b(b3, empty) == 0i32
+
+    // Backward table (sorted in reverse byte order: "ed", "eed", "ing")
+    let rev: [Among; 3] = [
+        Among.new("ed", -1i32, 10i32),
+        Among.new("eed", 0i32, 20i32),
+        Among.new("ing", -1i32, 30i32),
+    ]
+    let w1: [u8; 5] = [0x66u8, 0x72u8, 0x65u8, 0x65u8, 0x64u8] // "freed"
+    let eb1: SnowballEnv = SnowballEnv.create(5u64)
+    eb1.cursor = eb1.limit
+    assert eb1.find_among_b(w1, rev) == 20i32
+    assert eb1.cursor == 2i32
+
+    let w2: [u8; 5] = [0x77u8, 0x61u8, 0x6Cu8, 0x6Bu8, 0x64u8] // "walkd" -> no match
+    let eb2: SnowballEnv = SnowballEnv.create(5u64)
+    eb2.cursor = eb2.limit
+    assert eb2.find_among_b(w2, rev) == 0i32
+}
+
+test "utf8_validator_accepts_valid_and_rejects_malformed" {
+    assert find_invalid_utf8("") == .None
+    assert find_invalid_utf8("hello") == .None
+    assert find_invalid_utf8("coração naïve straße perché") == .None
+    assert find_invalid_utf8("€🦀日本語") == .None
+
+    // Overlong 2-byte ASCII (C0 AF)
+    let ov2: [u8; 2] = [0xC0u8, 0xAFu8]
+    assert find_invalid_utf8(ov2) == .Some(0u64)
+    // Overlong 3-byte (E0 80 80)
+    let ov3: [u8; 3] = [0xE0u8, 0x80u8, 0x80u8]
+    assert find_invalid_utf8(ov3) == .Some(0u64)
+    // UTF-16 surrogate U+D800 (ED A0 80)
+    let sur: [u8; 3] = [0xEDu8, 0xA0u8, 0x80u8]
+    assert find_invalid_utf8(sur) == .Some(0u64)
+    // Out of range > U+10FFFF (F4 90 80 80)
+    let oor: [u8; 4] = [0xF4u8, 0x90u8, 0x80u8, 0x80u8]
+    assert find_invalid_utf8(oor) == .Some(0u64)
+    // Truncated sequence after valid ASCII
+    let trunc: [u8; 3] = [0x61u8, 0x62u8, 0xC3u8]
+    assert find_invalid_utf8(trunc) == .Some(2u64)
+    // Stray continuation byte
+    let cont: [u8; 2] = [0x61u8, 0x80u8]
+    assert find_invalid_utf8(cont) == .Some(1u64)
+}
+
+// ---------------------------------------------------------------------------
+// 3. English (Porter2 / Snowball 3.2.1) Tests
+// ---------------------------------------------------------------------------
+
+test "english_all_15_exception1_words" {
+    check_stem(.English, "andes", "andes")
+    check_stem(.English, "atlas", "atlas")
+    check_stem(.English, "bias", "bias")
+    check_stem(.English, "cosmos", "cosmos")
+    check_stem(.English, "early", "earli")
+    check_stem(.English, "gently", "gentl")
+    check_stem(.English, "howe", "howe")
+    check_stem(.English, "idly", "idl")
+    check_stem(.English, "news", "news")
+    check_stem(.English, "only", "onli")
+    check_stem(.English, "singly", "singl")
+    check_stem(.English, "skies", "sky")
+    check_stem(.English, "skis", "ski")
+    check_stem(.English, "sky", "sky")
+    check_stem(.English, "ugly", "ugli")
+}
+
+test "english_ceed_and_ing_exceptions" {
+    // A_3: proceed, exceed, succeed
+    check_stem(.English, "proceed", "proceed")
+    check_stem(.English, "proceeded", "proceed")
+    check_stem(.English, "proceeding", "proceed")
+    check_stem(.English, "exceed", "exceed")
+    check_stem(.English, "exceeded", "exceed")
+    check_stem(.English, "exceeding", "exceed")
+    check_stem(.English, "succeed", "succeed")
+    check_stem(.English, "succeeded", "succeed")
+    check_stem(.English, "succeeding", "succeed")
+
+    // A_4: invariant -ing words and dying/lying/tying
+    check_stem(.English, "inning", "inning")
+    check_stem(.English, "outing", "outing")
+    check_stem(.English, "canning", "canning")
+    check_stem(.English, "herring", "herring")
+    check_stem(.English, "earring", "earring")
+    check_stem(.English, "evening", "evening")
+    check_stem(.English, "dying", "die")
+    check_stem(.English, "lying", "lie")
+    check_stem(.English, "tying", "tie")
+}
+
+test "english_special_r1_prefixes_snowball_321" {
+    // A_0 prefixes: arsen, commun, emerg, gener, inter, later, organ, past, univers
+    check_stem(.English, "arsenic", "arsenic")
+    check_stem(.English, "communication", "communic")
+    check_stem(.English, "communicate", "communic")
+    check_stem(.English, "emergence", "emergenc")
+    check_stem(.English, "generously", "generous")
+    check_stem(.English, "international", "internat")
+    check_stem(.English, "lateral", "lateral")
+    check_stem(.English, "organization", "organiz")
+    check_stem(.English, "past", "past")
+    check_stem(.English, "pasted", "paste")
+    check_stem(.English, "universal", "universal")
+}
+
+test "english_apostrophes_and_y_marking" {
+    check_stem(.English, "'aa", "aa")
+    check_stem(.English, "'as", "as")
+    check_stem(.English, "'a'", "a")
+    check_stem(.English, "'s'", "s")
+    check_stem(.English, "'aa'", "aa")
+    check_stem(.English, "a''", "a'")
+    check_stem(.English, "aa'", "aa")
+    check_stem(.English, "yonder", "yonder")
+    check_stem(.English, "enjoying", "enjoy")
+    check_stem(.English, "cries", "cri")
+    check_stem(.English, "happily", "happili")
+}
+
+test "english_steps_1_through_5_core_vocabulary" {
+    check_stem(.English, "fruitlessly", "fruitless")
+    check_stem(.English, "consign", "consign")
+    check_stem(.English, "consigned", "consign")
+    check_stem(.English, "consigning", "consign")
+    check_stem(.English, "consignment", "consign")
+    check_stem(.English, "knack", "knack")
+    check_stem(.English, "knew", "knew")
+    check_stem(.English, "kneading", "knead")
+    check_stem(.English, "hopping", "hop")
+    check_stem(.English, "hoping", "hope")
+    check_stem(.English, "added", "add")
+    check_stem(.English, "agreed", "agre")
+    check_stem(.English, "feed", "feed")
+    check_stem(.English, "fled", "fled")
+    check_stem(.English, "bled", "bled")
+    check_stem(.English, "rolling", "roll")
+    check_stem(.English, "controlling", "control")
+    check_stem(.English, "apologize", "apolog")
+    check_stem(.English, "carelessly", "careless")
+    check_stem(.English, "conditional", "condit")
+    check_stem(.English, "rational", "ration")
+    check_stem(.English, "analogous", "analog")
+}
+
+// ---------------------------------------------------------------------------
+// 4. Portuguese (Snowball 3.2.1) Tests
+// ---------------------------------------------------------------------------
+
+test "portuguese_nasal_vowels_and_cedilla" {
+    check_stem(.Portuguese, "coração", "coraçã")
+    check_stem(.Portuguese, "corações", "coraçõ")
+    check_stem(.Portuguese, "nação", "naçã")
+    check_stem(.Portuguese, "nações", "naçõ")
+    check_stem(.Portuguese, "opiniões", "opiniõ")
+    check_stem(.Portuguese, "caminhões", "caminhõ")
+    check_stem(.Portuguese, "avião", "aviã")
+    check_stem(.Portuguese, "irmãs", "irmãs")
+    check_stem(.Portuguese, "mãe", "mã")
+    check_stem(.Portuguese, "põe", "põ")
+    check_stem(.Portuguese, "balões", "balõ")
+    check_stem(.Portuguese, "caução", "cauçã")
+    check_stem(.Portuguese, "força", "forc")
+    check_stem(.Portuguese, "cabeça", "cabec")
+    check_stem(.Portuguese, "começar", "comec")
+    check_stem(.Portuguese, "abraço", "abrac")
+    check_stem(.Portuguese, "criança", "crianc")
+}
+
+test "portuguese_standard_and_derivational_suffixes" {
+    check_stem(.Portuguese, "psicologia", "psicolog")
+    check_stem(.Portuguese, "tecnologia", "tecnolog")
+    check_stem(.Portuguese, "diferença", "diferenc")
+    check_stem(.Portuguese, "inteligência", "inteligent")
+    check_stem(.Portuguese, "rapidamente", "rapid")
+    check_stem(.Portuguese, "facilmente", "facil")
+    check_stem(.Portuguese, "possibilidade", "possibil")
+    check_stem(.Portuguese, "amável", "amável")
+    check_stem(.Portuguese, "sensível", "sensível")
+    check_stem(.Portuguese, "confortável", "confort")
+    check_stem(.Portuguese, "previsível", "previs")
+    check_stem(.Portuguese, "construção", "construçã")
+    check_stem(.Portuguese, "produção", "produçã")
+    check_stem(.Portuguese, "comunicação", "comunic")
+    check_stem(.Portuguese, "realidade", "realidad")
+    check_stem(.Portuguese, "atividades", "ativ")
+    check_stem(.Portuguese, "brasileiro", "brasileir")
+    check_stem(.Portuguese, "verdadeiro", "verdadeir")
+}
+
+test "portuguese_verbs_and_residual_forms" {
+    check_stem(.Portuguese, "cantando", "cant")
+    check_stem(.Portuguese, "correndo", "corr")
+    check_stem(.Portuguese, "partindo", "part")
+    check_stem(.Portuguese, "estudaram", "estud")
+    check_stem(.Portuguese, "escreveu", "escrev")
+    check_stem(.Portuguese, "dormiu", "dorm")
+    check_stem(.Portuguese, "falou", "fal")
+    check_stem(.Portuguese, "passaríamos", "pass")
+    check_stem(.Portuguese, "tomarão", "tom")
+    check_stem(.Portuguese, "paguem", "pagu")
+    check_stem(.Portuguese, "chegue", "cheg")
+    check_stem(.Portuguese, "fiquei", "fiqu")
+    check_stem(.Portuguese, "brinque", "brinqu")
+    check_stem(.Portuguese, "guerra", "guerr")
+    check_stem(.Portuguese, "ciência", "ciênc")
+    check_stem(.Portuguese, "aconteceu", "acontec")
+    check_stem(.Portuguese, "antagônicas", "antagôn")
+    check_stem(.Portuguese, "democrático", "democrát")
+}
+
+// ---------------------------------------------------------------------------
+// 5. Spanish (Snowball 3.2.1) Tests
+// ---------------------------------------------------------------------------
+
+test "spanish_attached_pronouns" {
+    check_stem(.Spanish, "decírselo", "dec")
+    check_stem(.Spanish, "hacerlo", "hac")
+    check_stem(.Spanish, "achacársela", "achac")
+    check_stem(.Spanish, "acusándolos", "acus")
+    check_stem(.Spanish, "advirtiéndoles", "advirt")
+    check_stem(.Spanish, "agotándolos", "agot")
+    check_stem(.Spanish, "ajustándolo", "ajust")
+    check_stem(.Spanish, "analizándolo", "analiz")
+    check_stem(.Spanish, "apoyándola", "apoy")
+    check_stem(.Spanish, "arrancárselo", "arranc")
+    check_stem(.Spanish, "atacándolo", "atac")
+    check_stem(.Spanish, "ayudándole", "ayud")
+}
+
+test "spanish_standard_suffixes_and_y_verbs" {
+    check_stem(.Spanish, "administración", "administr")
+    check_stem(.Spanish, "comunicación", "comun")
+    check_stem(.Spanish, "evolución", "evolu")
+    check_stem(.Spanish, "psicología", "psicolog")
+    check_stem(.Spanish, "diferencia", "diferent")
+    check_stem(.Spanish, "inteligencia", "inteligent")
+    check_stem(.Spanish, "rápidamente", "rapid")
+    check_stem(.Spanish, "fácilmente", "facil")
+    check_stem(.Spanish, "posibilidad", "posibil")
+    check_stem(.Spanish, "responsabilidad", "respons")
+    check_stem(.Spanish, "creatividad", "creativ")
+    check_stem(.Spanish, "conocimiento", "conoc")
+    check_stem(.Spanish, "pensamiento", "pensamient")
+    check_stem(.Spanish, "construyendo", "constru")
+    check_stem(.Spanish, "influyó", "influ")
+    check_stem(.Spanish, "huyeron", "huyeron")
+}
+
+test "spanish_verbs_gu_cleanup_and_accents" {
+    check_stem(.Spanish, "lleguen", "lleg")
+    check_stem(.Spanish, "siguieron", "sigu")
+    check_stem(.Spanish, "añadieron", "añad")
+    check_stem(.Spanish, "avergüencen", "avergüenc")
+    check_stem(.Spanish, "decaería", "dec")
+    check_stem(.Spanish, "diseñando", "diseñ")
+    check_stem(.Spanish, "invertirían", "invert")
+    check_stem(.Spanish, "publicará", "public")
+    check_stem(.Spanish, "árbol", "arbol")
+    check_stem(.Spanish, "música", "music")
+    check_stem(.Spanish, "teléfono", "telefon")
+    check_stem(.Spanish, "corazón", "corazon")
+    check_stem(.Spanish, "fácil", "facil")
+    check_stem(.Spanish, "último", "ultim")
+    check_stem(.Spanish, "camión", "camion")
+    check_stem(.Spanish, "país", "pais")
+    check_stem(.Spanish, "nación", "nacion")
+    check_stem(.Spanish, "naciones", "nacion")
+}
+
+// ---------------------------------------------------------------------------
+// 6. French (Snowball 3.2.1) Tests
+// ---------------------------------------------------------------------------
+
+test "french_elisions_and_diaeresis" {
+    check_stem(.French, "l'arbre", "arbre")
+    check_stem(.French, "d'accord", "accord")
+    check_stem(.French, "qu'est", "est")
+    check_stem(.French, "j'aime", "aim")
+    check_stem(.French, "n'importe", "import")
+    check_stem(.French, "s'appelle", "appel")
+    check_stem(.French, "l'", "l'")
+    check_stem(.French, "qu'", "qu'")
+    check_stem(.French, "naïve", "naïv")
+    check_stem(.French, "héroïque", "héro")
+    check_stem(.French, "haïr", "haïr")
+    check_stem(.French, "ambiguë", "ambigu")
+}
+
+test "french_standard_suffixes_and_adverbs" {
+    check_stem(.French, "constamment", "const")
+    check_stem(.French, "patiemment", "patient")
+    check_stem(.French, "continuellement", "continuel")
+    check_stem(.French, "comparativement", "compar")
+    check_stem(.French, "bijoux", "bijou")
+    check_stem(.French, "chevaux", "cheval")
+    check_stem(.French, "bateaux", "bateau")
+    check_stem(.French, "travaux", "traval")
+    check_stem(.French, "communication", "commun")
+    check_stem(.French, "possibilité", "possibil")
+    check_stem(.French, "hostilité", "hostil")
+    check_stem(.French, "nationale", "national")
+    check_stem(.French, "nationales", "national")
+    check_stem(.French, "établissement", "établ")
+    check_stem(.French, "établissements", "établ")
+}
+
+test "french_verbs_undouble_and_unaccent" {
+    check_stem(.French, "parler", "parl")
+    check_stem(.French, "nier", "nier")
+    check_stem(.French, "coller", "coll")
+    check_stem(.French, "aimer", "aim")
+    check_stem(.French, "adorer", "ador")
+    check_stem(.French, "voler", "vol")
+    check_stem(.French, "chantaient", "chant")
+    check_stem(.French, "palais", "palais")
+    check_stem(.French, "calais", "calais")
+    check_stem(.French, "mauvais", "mauvais")
+    check_stem(.French, "faisait", "fais")
+    check_stem(.French, "parlais", "parl")
+    check_stem(.French, "belle", "bel")
+    check_stem(.French, "bonne", "bon")
+    check_stem(.French, "nette", "net")
+    check_stem(.French, "répéter", "répet")
+    check_stem(.French, "préférer", "préfer")
+    check_stem(.French, "compléter", "complet")
+    check_stem(.French, "pays", "pay")
+    check_stem(.French, "yeux", "yeux")
+    check_stem(.French, "gens", "gen")
+    check_stem(.French, "considérée", "consider")
+    check_stem(.French, "réuniront", "réun")
+    check_stem(.French, "succède", "succed")
+}
+
+// ---------------------------------------------------------------------------
+// 7. German (Snowball 3.2.1) Tests
+// ---------------------------------------------------------------------------
+
+test "german_eszett_umlauts_and_qu_preservation" {
+    check_stem(.German, "straße", "strass")
+    check_stem(.German, "große", "gross")
+    check_stem(.German, "fußspitze", "fussspitz")
+    check_stem(.German, "häuser", "haus")
+    check_stem(.German, "schön", "schon")
+    check_stem(.German, "bücher", "buch")
+    check_stem(.German, "quelle", "quell")
+    check_stem(.German, "qualität", "qualitat")
+    check_stem(.German, "feuer", "feu")
+    check_stem(.German, "treue", "treu")
+    check_stem(.German, "bayern", "bay")
+    check_stem(.German, "überbieten", "uberbiet")
+    check_stem(.German, "versäumen", "versaum")
+}
+
+test "german_steps_1_through_4_and_exceptions" {
+    check_stem(.German, "studentin", "studentin")
+    check_stem(.German, "handeln", "handel")
+    check_stem(.German, "erkenntnisse", "erkenntnis")
+    check_stem(.German, "system", "system")
+    check_stem(.German, "kinder", "kind")
+    check_stem(.German, "kindern", "kind")
+    check_stem(.German, "geordnet", "geordnet")
+    check_stem(.German, "arbeitet", "arbeit")
+    check_stem(.German, "wartet", "wart")
+    check_stem(.German, "kaufst", "kauf")
+    check_stem(.German, "bist", "bist")
+    check_stem(.German, "ticket", "ticket")
+    check_stem(.German, "planet", "planet")
+    check_stem(.German, "internet", "internet")
+    check_stem(.German, "möglichkeit", "moglich")
+    check_stem(.German, "freundlichkeit", "freundlich")
+    check_stem(.German, "entwicklung", "entwickl")
+    check_stem(.German, "bedeutung", "bedeut")
+    check_stem(.German, "politisch", "polit")
+    check_stem(.German, "wichtig", "wichtig")
+    check_stem(.German, "einigkeit", "einig")
+    check_stem(.German, "freiheit", "freiheit")
+    check_stem(.German, "gelegenheit", "geleg")
+    check_stem(.German, "freundschaft", "freundschaft")
+    check_stem(.German, "wissenschaft", "wissenschaft")
+    check_stem(.German, "verantwortung", "verantwort")
+    check_stem(.German, "entscheidung", "entscheid")
+    check_stem(.German, "geht's", "geht")
+    check_stem(.German, "goethe'sch", "gothe")
+    check_stem(.German, "s's", "s's")
+}
+
+// ---------------------------------------------------------------------------
+// 8. Italian (Snowball 3.2.1) Tests
+// ---------------------------------------------------------------------------
+
+test "italian_elisions_accents_and_divan" {
+    check_stem(.Italian, "l'amore", "amor")
+    check_stem(.Italian, "dell'acqua", "acqua")
+    check_stem(.Italian, "all'inizio", "iniz")
+    check_stem(.Italian, "un'idea", "ide")
+    check_stem(.Italian, "nell'aria", "ari")
+    check_stem(.Italian, "d'oro", "oro")
+    check_stem(.Italian, "dell'", "dell'")
+    check_stem(.Italian, "perché", "perc")
+    check_stem(.Italian, "più", "più")
+    check_stem(.Italian, "città", "citt")
+    check_stem(.Italian, "università", "univers")
+    check_stem(.Italian, "virtù", "virtù")
+    check_stem(.Italian, "questo", "quest")
+    check_stem(.Italian, "quello", "quell")
+    check_stem(.Italian, "aiuto", "aiut")
+    check_stem(.Italian, "paura", "paur")
+    check_stem(.Italian, "noia", "noi")
+    check_stem(.Italian, "gioia", "gioi")
+    check_stem(.Italian, "divani", "divan")
+}
+
+test "italian_clitics_suffixes_verbs_and_ch_gh" {
+    check_stem(.Italian, "vederlo", "ved")
+    check_stem(.Italian, "accomodandosi", "accomod")
+    check_stem(.Italian, "accorgendosi", "accorg")
+    check_stem(.Italian, "afferrandogli", "afferr")
+    check_stem(.Italian, "affidargli", "affid")
+    check_stem(.Italian, "nazionale", "nazional")
+    check_stem(.Italian, "comunicazione", "comun")
+    check_stem(.Italian, "diffusione", "diffusion")
+    check_stem(.Italian, "velocemente", "veloc")
+    check_stem(.Italian, "possibilità", "possibil")
+    check_stem(.Italian, "sensibilmente", "sensibil")
+    check_stem(.Italian, "cambiamento", "camb")
+    check_stem(.Italian, "sentimento", "sent")
+    check_stem(.Italian, "finirebbero", "fin")
+    check_stem(.Italian, "capiscono", "cap")
+    check_stem(.Italian, "mangeranno", "mang")
+    check_stem(.Italian, "parlerò", "parl")
+    check_stem(.Italian, "finirà", "fin")
+    check_stem(.Italian, "abbandonerà", "abbandon")
+    check_stem(.Italian, "amici", "amic")
+    check_stem(.Italian, "amiche", "amic")
+    check_stem(.Italian, "luoghi", "luog")
+    check_stem(.Italian, "alberghi", "alberg")
+    check_stem(.Italian, "giochi", "gioc")
+    check_stem(.Italian, "banchi", "banc")
+    check_stem(.Italian, "fuochi", "fuoc")
+    check_stem(.Italian, "bianco", "bianc")
+    check_stem(.Italian, "bianchi", "bianc")
+}
+
+// ---------------------------------------------------------------------------
+// 9. Edge Cases: Empty, Short (<= 2), Long (> 256), Unicode, Tight Buffers, Errors
+// ---------------------------------------------------------------------------
+
+test "empty_and_short_words_all_6_languages" {
+    let algs: [Algorithm; 6] = [.English, .Portuguese, .Spanish, .French, .German, .Italian]
+    let i: u64 = 0u64
+    while i < 6u64 {
+        let alg: Algorithm = algs[i]
+        check_stem(alg, "", "")
+        check_stem(alg, "a", "a")
+        check_stem(alg, "e", "e")
+        check_stem(alg, "s", "s")
+        check_stem(alg, "ab", "ab")
+        if alg == .French {
+            check_stem(alg, "es", "e")
+        } else {
+            check_stem(alg, "es", "es")
+        }
+        i += 1u64
+    }
+    // Single accented/special chars
+    check_stem(.German, "ß", "ss")
+    check_stem(.German, "ä", "a")
+    check_stem(.German, "ö", "o")
+    check_stem(.German, "ü", "u")
+    check_stem(.Spanish, "á", "a")
+    check_stem(.Portuguese, "ã", "ã")
+    check_stem(.Portuguese, "ç", "c")
+    check_stem(.French, "ë", "ë")
+    check_stem(.Italian, "é", "è")
+}
+
+test "long_words_over_256_bytes_all_6_languages" {
+    // Build a 300-byte lowercase word ending in a stemmable suffix
+    let long_en: std.bytes.Bytes = std.bytes.Bytes.new()
+    let k: u64 = 0u64
+    while k < 70u64 {
+        long_en.push_str("abcd")
+        k += 1u64
+    }
+    long_en.push_str("ization") // 287 bytes -> step2 "ize", step4 deletes "ize" in R2 -> 280 bytes
+    let word: str = long_en.into_str_lossy()
+    let stemmed: str = stem(.English, word)
+    assert stemmed.len() == 280u64
+    assert stemmed[276u64..280u64] == "abcd"
+
+    // stem_into with adequate output buffer succeeds for >256 bytes
+    let big: Vec<u8> = Vec.filled<u8>(320u64, 0u8)
+    let n: u64 = stem_into(.English, word, mut big.slice_mut(0u64, 320u64))?
+    assert n == 280u64
+
+    // stem_into with tiny output buffer on >256 bytes returns BufferTooSmall
+    let tiny: [u8; 32] = [0u8; 32]
+    let res: Result<u64, StemError> = try stem_into(.English, word, mut tiny)
+    assert res is .Err(StemError { kind: .BufferTooSmall, .. })
+}
+
+test "tight_output_buffer_uses_scratch_and_reports_too_small" {
+    // "internationalization" (20 bytes) -> "internation" (11 bytes)
+    // Fits in a 12-byte output buffer via stack scratch!
+    let out12: [u8; 12] = [0u8; 12]
+    let n: u64 = stem_into(.English, "internationalization", mut out12)?
+    assert n == 11u64
+    assert std.bytes.eq(out12[0u64..n], "internation")
+
+    // Does NOT fit in an 8-byte output buffer -> BufferTooSmall(required=11, capacity=8)
+    let out8: [u8; 8] = [0u8; 8]
+    let res: Result<u64, StemError> = try stem_into(.English, "internationalization", mut out8)
+    if res is .Err(err) {
+        assert err.kind == .BufferTooSmall
+        assert err.required == 11u64
+        assert err.capacity == 8u64
+    } else {
+        assert false
+    }
+}
+
+test "error_paths_invalid_utf8_and_invalid_length" {
+    let out: [u8; 32] = [0u8; 32]
+    let bad: [u8; 4] = [0x61u8, 0xFFu8, 0x62u8, 0x63u8]
+    let r1: Result<u64, StemError> = try stem_into(.English, bad, mut out)
+    if r1 is .Err(err) {
+        assert err.kind == .InvalidUtf8
+        assert err.required == 1u64
+    } else {
+        assert false
+    }
+
+    // InvalidUtf8 on tight buffer too
+    let small: [u8; 2] = [0u8; 2]
+    let r2: Result<u64, StemError> = try stem_into(.French, bad, mut small)
+    assert r2 is .Err(StemError { kind: .InvalidUtf8, .. })
+
+    // InvalidUtf8 in stem_bytes_in_place
+    let mut_bad: [u8; 4] = [0x61u8, 0xC3u8, 0x20u8, 0x62u8]
+    let r3: Result<u64, StemError> = try stem_bytes_in_place(.German, mut mut_bad, 4u64)
+    assert r3 is .Err(StemError { kind: .InvalidUtf8, .. })
+
+    // InvalidLength when len > buf.len()
+    let buf4: [u8; 4] = [0x61u8, 0x62u8, 0x63u8, 0x64u8]
+    let r4: Result<u64, StemError> = try stem_bytes_in_place(.Italian, mut buf4, 5u64)
+    if r4 is .Err(err) {
+        assert err.kind == .InvalidLength
+        assert err.required == 5u64
+        assert err.capacity == 4u64
+    } else {
+        assert false
+    }
+}
+
+test "non_latin_unicode_passthrough_all_6_languages" {
+    let algs: [Algorithm; 6] = [.English, .Portuguese, .Spanish, .French, .German, .Italian]
+    let i: u64 = 0u64
+    while i < 6u64 {
+        let alg: Algorithm = algs[i]
+        check_stem(alg, "日本語", "日本語")
+        check_stem(alg, "привет", "привет")
+        check_stem(alg, "🦀🔥", "🦀🔥")
+        check_stem(alg, "12345", "12345")
+        i += 1u64
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 10. Additional Targeted Snowball 3.2.1 Edge Tests (Granular Coverage)
+// ---------------------------------------------------------------------------
+
+test "english_step2_all_branches" {
+    check_stem(.English, "ational", "ation")
+    check_stem(.English, "relational", "relat")
+    check_stem(.English, "conditional", "condit")
+    check_stem(.English, "valenci", "valenc")
+    check_stem(.English, "hesitanci", "hesit")
+    check_stem(.English, "digitizer", "digit")
+    check_stem(.English, "conformabli", "conform")
+    check_stem(.English, "radicalli", "radic")
+    check_stem(.English, "differentli", "differ")
+    check_stem(.English, "vileli", "vile")
+    check_stem(.English, "analogousli", "analog")
+    check_stem(.English, "vietnamization", "vietnam")
+    check_stem(.English, "predication", "predic")
+    check_stem(.English, "operator", "oper")
+    check_stem(.English, "feudalism", "feudal")
+    check_stem(.English, "decisiveness", "decis")
+    check_stem(.English, "hopefulness", "hope")
+    check_stem(.English, "callousness", "callous")
+    check_stem(.English, "formaliti", "formal")
+    check_stem(.English, "sensitiviti", "sensit")
+    check_stem(.English, "sensibiliti", "sensibl")
+    check_stem(.English, "archaeologist", "archaeolog")
+    check_stem(.English, "apologi", "apolog")
+}
+
+test "english_step3_step4_and_step5_branches" {
+    check_stem(.English, "triplicate", "triplic")
+    check_stem(.English, "formative", "format")
+    check_stem(.English, "formalize", "formal")
+    check_stem(.English, "electriciti", "electr")
+    check_stem(.English, "electrical", "electr")
+    check_stem(.English, "hopeful", "hope")
+    check_stem(.English, "goodness", "good")
+    check_stem(.English, "revival", "reviv")
+    check_stem(.English, "allowance", "allow")
+    check_stem(.English, "inference", "infer")
+    check_stem(.English, "airliner", "airlin")
+    check_stem(.English, "gyroscopic", "gyroscop")
+    check_stem(.English, "adjustable", "adjust")
+    check_stem(.English, "defensible", "defens")
+    check_stem(.English, "irritant", "irrit")
+    check_stem(.English, "replacement", "replac")
+    check_stem(.English, "adjustment", "adjust")
+    check_stem(.English, "dependent", "depend")
+    check_stem(.English, "adoption", "adopt")
+    check_stem(.English, "homologou", "homologou")
+    check_stem(.English, "communism", "communism")
+    check_stem(.English, "activate", "activ")
+    check_stem(.English, "angulariti", "angular")
+    check_stem(.English, "homologous", "homolog")
+    check_stem(.English, "effective", "effect")
+    check_stem(.English, "bowdlerize", "bowdler")
+    check_stem(.English, "controll", "control")
+    check_stem(.English, "roll", "roll")
+}
+
+test "portuguese_more_official_pairs" {
+    check_stem(.Portuguese, "abaeté", "abaet")
+    check_stem(.Portuguese, "dúvidas", "dúv")
+    check_stem(.Portuguese, "estevão", "estevã")
+    check_stem(.Portuguese, "fragrância", "fragrânc")
+    check_stem(.Portuguese, "imobiliário", "imobiliári")
+    check_stem(.Portuguese, "íntimas", "íntim")
+    check_stem(.Portuguese, "maíra", "maír")
+    check_stem(.Portuguese, "mutuários", "mutuári")
+    check_stem(.Portuguese, "reimão", "reimã")
+    check_stem(.Portuguese, "séria", "sér")
+}
+
+test "spanish_more_official_pairs" {
+    check_stem(.Spanish, "aarón", "aaron")
+    check_stem(.Spanish, "casuística", "casuist")
+    check_stem(.Spanish, "confusión", "confusion")
+    check_stem(.Spanish, "entró", "entro")
+    check_stem(.Spanish, "favorecía", "favorec")
+    check_stem(.Spanish, "hidrológicos", "hidrolog")
+    check_stem(.Spanish, "matemático", "matemat")
+    check_stem(.Spanish, "observó", "observ")
+    check_stem(.Spanish, "perturbó", "perturb")
+    check_stem(.Spanish, "requerirá", "requer")
+    check_stem(.Spanish, "sismógrafos", "sismograf")
+    check_stem(.Spanish, "toño", "toñ")
+}
+
+test "french_more_official_pairs" {
+    check_stem(.French, "abaissé", "abaiss")
+    check_stem(.French, "arboré", "arbor")
+    check_stem(.French, "camélias", "caméli")
+    check_stem(.French, "défiait", "défi")
+    check_stem(.French, "désobligeants", "désoblig")
+    check_stem(.French, "éclairé", "éclair")
+    check_stem(.French, "empressées", "empress")
+    check_stem(.French, "éteindre", "éteindr")
+    check_stem(.French, "flétri", "fletr")
+    check_stem(.French, "kanhérie", "kanher")
+    check_stem(.French, "métiers", "méti")
+    check_stem(.French, "pensée", "pens")
+    check_stem(.French, "prêtée", "prêt")
+    check_stem(.French, "réfugiés", "réfugi")
+}
+
+test "german_more_official_pairs" {
+    check_stem(.German, "aashöllen", "aasholl")
+    check_stem(.German, "äugender", "augend")
+    check_stem(.German, "beschwörung", "beschwor")
+    check_stem(.German, "dunkelgrünen", "dunkelgrun")
+    check_stem(.German, "erschöpft", "erschopft")
+    check_stem(.German, "geschmückt", "geschmuckt")
+    check_stem(.German, "gutdünkt", "gutdunkt")
+    check_stem(.German, "hügelchen", "hugelch")
+    check_stem(.German, "kümmerten", "kummert")
+    check_stem(.German, "mitbürgern", "mitburg")
+    check_stem(.German, "pfütznassen", "pfutznass")
+    check_stem(.German, "schändliche", "schandlich")
+    check_stem(.German, "stalltür", "stalltur")
+    check_stem(.German, "ungefärbten", "ungefarbt")
+    check_stem(.German, "wohlgefällt", "wohlgefallt")
+}
+
+test "italian_more_official_pairs" {
+    check_stem(.Italian, "anellò", "anell")
+    check_stem(.Italian, "bebè", "beb")
+    check_stem(.Italian, "chiacchierìo", "chiacchierì")
+    check_stem(.Italian, "conterà", "cont")
+    check_stem(.Italian, "dirà", "dir")
+    check_stem(.Italian, "famigliarità", "famigliar")
+    check_stem(.Italian, "gustò", "gust")
+    check_stem(.Italian, "insospettì", "insospett")
+    check_stem(.Italian, "materialè", "material")
+    check_stem(.Italian, "ohimè", "ohim")
+    check_stem(.Italian, "piantò", "piant")
+    check_stem(.Italian, "pronuncerà", "pronunc")
+    check_stem(.Italian, "repubblicà", "repubblic")
+    check_stem(.Italian, "rizzò", "rizz")
+    check_stem(.Italian, "servì", "serv")
+    check_stem(.Italian, "stagionì", "stagion")
+    check_stem(.Italian, "tradurrà", "tradurr")
+}
+
+test "english_step1b_aeo_double_and_shortv" {
+    check_stem(.English, "adding", "add")
+    check_stem(.English, "egged", "egg")
+    check_stem(.English, "oddest", "oddest")
+    check_stem(.English, "ebbing", "ebb")
+    check_stem(.English, "inning", "inning")
+    check_stem(.English, "hopping", "hop")
+    check_stem(.English, "hopped", "hop")
+    check_stem(.English, "tanned", "tan")
+    check_stem(.English, "falling", "fall")
+    check_stem(.English, "hissing", "hiss")
+    check_stem(.English, "fizzed", "fizz")
+    check_stem(.English, "failing", "fail")
+    check_stem(.English, "filing", "file")
+    check_stem(.English, "blasting", "blast")
+    check_stem(.English, "conflated", "conflat")
+    check_stem(.English, "troubled", "troubl")
+    check_stem(.English, "sized", "size")
+}
+
+test "portuguese_step1_ic_at_and_eira" {
+    check_stem(.Portuguese, "primeira", "primeir")
+    check_stem(.Portuguese, "verdadeira", "verdadeir")
+    check_stem(.Portuguese, "brasileiras", "brasileir")
+    check_stem(.Portuguese, "claramente", "clar")
+    check_stem(.Portuguese, "definitivamente", "definit")
+    check_stem(.Portuguese, "praticamente", "pratic")
+    check_stem(.Portuguese, "criatividade", "criativ")
+    check_stem(.Portuguese, "habilidade", "habil")
+    check_stem(.Portuguese, "comparativo", "compar")
+    check_stem(.Portuguese, "comparativa", "compar")
+    check_stem(.Portuguese, "comparativos", "compar")
+}
+
+test "spanish_step1_nested_ic_at_abil_and_mente" {
+    check_stem(.Spanish, "amablemente", "amabl")
+    check_stem(.Spanish, "posiblemente", "posibl")
+    check_stem(.Spanish, "directamente", "direct")
+    check_stem(.Spanish, "definitivamente", "definit")
+    check_stem(.Spanish, "comparativo", "compar")
+    check_stem(.Spanish, "educativo", "educ")
+    check_stem(.Spanish, "comunicacion", "comun")
+    check_stem(.Spanish, "solucion", "solucion")
+    check_stem(.Spanish, "soluciones", "solucion")
+    check_stem(.Spanish, "aplicaciones", "aplic")
+}
+
+test "french_step1_ic_iqu_and_oux_and_issement" {
+    check_stem(.French, "cailloux", "caillou")
+    check_stem(.French, "choux", "chou")
+    check_stem(.French, "genoux", "genou")
+    check_stem(.French, "hiboux", "hibou")
+    check_stem(.French, "joujoux", "joujou")
+    check_stem(.French, "poux", "pou")
+    check_stem(.French, "doux", "doux")
+    check_stem(.French, "glissement", "glissement")
+    check_stem(.French, "divertissement", "divert")
+    check_stem(.French, "finissement", "fin")
+    check_stem(.French, "communicatif", "commun")
+    check_stem(.French, "comparatif", "compar")
+    check_stem(.French, "probabilité", "probabl")
+    check_stem(.French, "absurdité", "absurd")
+    check_stem(.French, "sensibilité", "sensibil")
+}
+
+test "german_step1_nis_ln_and_step2_et" {
+    check_stem(.German, "geheimnis", "geheimnis")
+    check_stem(.German, "geheimnisse", "geheimnis")
+    check_stem(.German, "geheimnissen", "geheimnis")
+    check_stem(.German, "geheimnisses", "geheimnis")
+    check_stem(.German, "sammeln", "sammel")
+    check_stem(.German, "lächeln", "lachel")
+    check_stem(.German, "künstlerin", "kunstl")
+    check_stem(.German, "künstlerinnen", "kunstl")
+    check_stem(.German, "künstler", "kunstl")
+    check_stem(.German, "beobachtet", "beobacht")
+    check_stem(.German, "antwortet", "antwort")
+    check_stem(.German, "geöffnet", "geoffn")
+}
+
+test "italian_step1_nested_at_ic_and_step3_i" {
+    check_stem(.Italian, "comunicativo", "comun")
+    check_stem(.Italian, "comunicativa", "comun")
+    check_stem(.Italian, "comunicativamente", "comunic")
+    check_stem(.Italian, "creatività", "creativ")
+    check_stem(.Italian, "abilità", "abil")
+    check_stem(.Italian, "psicologia", "psicolog")
+    check_stem(.Italian, "psicologie", "psicolog")
+    check_stem(.Italian, "soluzione", "soluzion")
+    check_stem(.Italian, "soluzioni", "soluzion")
+    check_stem(.Italian, "conclusione", "conclusion")
+    check_stem(.Italian, "confrontare", "confront")
+    check_stem(.Italian, "confrontando", "confront")
+    check_stem(.Italian, "famiglia", "famigl")
+    check_stem(.Italian, "famiglie", "famigl")
+}
