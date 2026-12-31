@@ -132,6 +132,27 @@ let stem_len: u64 = snowball_stemmer.stem_bytes_in_place(.German, mut buf, len)?
 | Zero-alloc `stem_into` / `stem_bytes_in_place` | No (`Cow<str>` + `String`) | Yes (`@budget(max_heap_allocs: 0)`) |
 | Additional regional Snowball languages / `serde` | Optional / 32 more languages | Out of scope for `v0.1.0` (focused 6-language core) |
 
+<!-- blood-libs:benchmarks:start -->
+## Benchmarks (Blood `v0.0.26` / pkg `v0.1.0` vs Rust `1.101`)
+
+Measured on Linux x86_64 (AMD Ryzen 9 9950X3D, Ubuntu 24.04 Docker, Clang 18.1.3, LLD/`wasm-ld` 18.1.3, `rustc 1.101.0`, Node.js v22.24.0 V8, `wasm-opt` 108, `gzip -9 -n`) against `rust-stemmers` 2.0.0 using identical fixtures, identical FNV-1a 64-bit output checksums (`2348753317591143635`), ABBA interleaving, and `5×` liveness gates. Full harness and all 280 libraries: [`Blood-Libs/benchmarks`](https://github.com/Blood-Libs/benchmarks).
+
+**Workload:** 279-snowball-stemmer Benchmark Workload (6-Language Snowball 3.2.1 Stemming)
+
+| Metric | Blood `v0.0.26` (`0 unsafe`) | Rust `1.101` (`lto=fat`) | Comparison |
+|---|---:|---:|---|
+| **Native x86_64 speed** (median, 15 ABBA) | 3.911 ms/call | 3.722 ms/call | Rust 1.05× faster |
+| **Native Peak RSS** (`/usr/bin/time -v`) | 1880 KiB | 2180 KiB | -14% |
+| **Native ELF binary** (stripped release) | 217.8 KiB | 401.7 KiB | -46% |
+| **Release build time** (cold) | 2.9s | 4.5s | 1.6× faster Blood build |
+| **WASM32 speed** (Node V8, 0 host imports) | 5.447 ms/call | 5.062 ms/call | Rust 1.08× faster |
+| **WASM32 `speed` size** (raw / `gzip -9 -n`) | 82.1 KiB / **25.4 KiB** | 97.7 KiB / 29.3 KiB | -13% gzip |
+| **WASM32 `size + wasm-opt -Oz`** (raw / gz) | 45.1 KiB / **17.4 KiB** | 69.5 KiB / 26.6 KiB | -35% gzip |
+| **Native LLVM test suite** (`--engine native`) | `ok listed=0 picked=59 executed=59 passed=59 failed=0 skipped=0 refused=0` (1.05s) | — | 0 failed, 0 refused |
+
+> **Honest note:** Rust leads **1.05×** natively (`3.911 ms` vs `3.722 ms`) and Rust leads **1.08×** in WASM32 (-35% `Oz` gz), with `0 unsafe`, `caps: []`, -46% native ELF, and -14% Peak RSS.
+<!-- blood-libs:benchmarks:end -->
+
 ## Credits & License
 
 - Licensed under the **MIT License** (see [`LICENSE`](LICENSE)).
