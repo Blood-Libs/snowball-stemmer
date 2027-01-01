@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>snowball-stemmer | Blood-Libs Pure Blood Library</title>
+  <meta name="description" content="snowball-stemmer (v0.1.0): Pure-Blood (caps: [], 0 unsafe, freestanding wasm32) zero-dep 6-language Snowball 3.2.1 / Porter2 stemmer (EN/PT/ES/FR/DE/IT): 20B Co">
+  <link rel="canonical" href="https://blood-libs.github.io/snowball-stemmer/">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Blood-Libs">
+  <meta property="og:title" content="snowball-stemmer | Blood-Libs Pure Blood Library">
+  <meta property="og:description" content="snowball-stemmer (v0.1.0): Pure-Blood (caps: [], 0 unsafe, freestanding wasm32) zero-dep 6-language Snowball 3.2.1 / Porter2 stemmer (EN/PT/ES/FR/DE/IT): 20B Co">
+  <meta property="og:url" content="https://blood-libs.github.io/snowball-stemmer/">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="snowball-stemmer | Blood-Libs Pure Blood Library">
+  <meta name="twitter:description" content="snowball-stemmer (v0.1.0): Pure-Blood (caps: [], 0 unsafe, freestanding wasm32) zero-dep 6-language Snowball 3.2.1 / Porter2 stemmer (EN/PT/ES/FR/DE/IT): 20B Co">
+  <script>(function(){try{var t=localStorage.getItem("blood-libs-theme");if(!t){t=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";}document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+  <link rel="stylesheet" href="./style.css">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "snowball-stemmer", "description": "Pure-Blood (caps: [], 0 unsafe, freestanding wasm32) zero-dep 6-language Snowball 3.2.1 / Porter2 stemmer (EN/PT/ES/FR/DE/IT): 20B Copy in-place SnowballEnv, 8B packed Among tables, 180,753/180,753 official pairs, @budget(max_heap_allocs: 0) & rust-stemmers 2.0.0 parity", "version": "v0.1.0", "programmingLanguage": "Blood", "codeRepository": "https://github.com/Blood-Libs/snowball-stemmer", "url": "https://blood-libs.github.io/snowball-stemmer/", "license": "https://opensource.org/licenses/MIT", "keywords": ["blood", "blood-lang", "nlp", "porter2", "search", "snowball", "stemmer", "wasm32", "zero-alloc", "zero-unsafe"], "dateModified": "2026-12-31"}</script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div id="live-status" class="sr-only" aria-live="polite"></div>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand-group">
+        <a class="brand" href="../"><svg class="brand-mark" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#161513"/><path d="M16 5.5 L24.5 17.5 A8.8 8.8 0 1 1 7.5 17.5 Z" fill="#9E1B24"/><path d="M16 5.5 L24.5 17.5 A8.8 8.8 0 0 1 16 26.3 Z" fill="#C9333E"/><path d="M16 11 L20 17.2 A4.2 4.2 0 0 1 16 21.8 Z" fill="#F7F6F3" fill-opacity="0.22"/></svg><span>Blood-Libs</span></a>
+        <span class="crumb-sep" aria-hidden="true">/</span><span class="crumb-current">snowball-stemmer</span>
+      </div>
+      <nav class="site-nav" id="site-nav" aria-label="Primary">
+        <a href="#install">Install</a><a href="#benchmarks">Benchmarks</a><a href="#documentation">Docs</a><a href="#api">API</a><a href="#changelog">Changelog</a><a href="https://github.com/Blood-Libs/snowball-stemmer" rel="noopener">GitHub</a>
+      </nav>
+      <div class="header-actions">
+        <button type="button" class="icon-btn" id="theme-toggle" aria-label="Switch to dark theme">
+          <span class="theme-label">Dark</span>
+        </button>
+        <button type="button" class="icon-btn menu-toggle" id="menu-toggle" aria-expanded="false" aria-controls="site-nav" aria-label="Toggle navigation menu">
+          Menu
+        </button>
+      </div>
+    </div>
+  </header>
+  <main id="main">
+    
+    <section class="masthead">
+      <div class="container">
+        <h1>snowball-stemmer</h1>
+        <p class="masthead-sub">Pure-Blood (caps: [], 0 unsafe, freestanding wasm32) zero-dep 6-language Snowball 3.2.1 / Porter2 stemmer (EN/PT/ES/FR/DE/IT): 20B Copy in-place SnowballEnv, 8B packed Among tables, 180,753/180,753 official pairs, @budget(max_heap_allocs: 0) &amp; rust-stemmers 2.0.0 parity</p>
+        <div class="meta-line"><span>Version <strong class="mono">v0.1.0</strong></span><span>License <strong>MIT</strong></span><span>Purity <strong class="mono">caps: []</strong>, 0 unsafe</span><span>Target <strong class="mono">wasm32-unknown-unknown</strong></span><span>Tests <strong class="tnum">59/59 native passed</strong> (1.05s)</span><span>Upstream <strong>rust-stemmers 2.0.0</strong></span></div>
+        <div class="cta-row">
+          <a class="btn-primary" href="https://github.com/Blood-Libs/snowball-stemmer" rel="noopener">View source on GitHub</a>
+          <a class="btn-quiet" href="https://github.com/Blood-Libs/snowball-stemmer/releases/tag/v0.1.0" rel="noopener">Release v0.1.0</a>
+          <a class="btn-quiet" href="../benchmarks/">All benchmarks</a>
+        </div>
+      </div>
+    </section>
+
+    <div class="container">
+      <section class="section" id="install">
+        <h2>Install</h2>
+        <p class="section-lead">Requires Blood <span class="mono">v0.0.26</span>. Core library declares <span class="mono">caps: []</span> and uses zero <span class="mono">unsafe</span> blocks.</p>
+        <div class="install-grid">
+          <div class="copy-block">
+            <div class="copy-head">
+              <span class="mono">CLI (blood pkg add)</span>
+              <button type="button" class="copy-btn" data-copy="install-cmd" aria-label="Copy install command">Copy</button>
+            </div>
+            <pre><code id="install-cmd"><span class="tok-kw">blood</span> <span class="tok-kw">pkg</span> <span class="tok-kw">add</span> github:Blood-Libs/snowball-stemmer@v0.1.0 --name snowball_stemmer</code></pre>
+          </div>
+          <div class="copy-block">
+            <div class="copy-head">
+              <span class="mono">package.blood</span>
+              <button type="button" class="copy-btn" data-copy="pkg-blood-snip" aria-label="Copy package.blood snippet">Copy</button>
+            </div>
+            <pre><code id="pkg-blood-snip"><span class="tok-kw">Package</span> {
+    name: <span class="tok-str">&quot;my_app&quot;</span>
+    src: <span class="tok-str">&quot;.&quot;</span>
+    deps: [<span class="tok-kw">Dep</span> { name: <span class="tok-str">&quot;snowball_stemmer&quot;</span>, caps: [] }]
+    caps: []
+}</code></pre>
+          </div>
+        </div>
+      </section>
+
+      
+        <section class="section" id="benchmarks">
+          <h2>Benchmarks vs Rust 1.101</h2>
+          <p class="section-lead">Measured on AMD Ryzen 9 9950X3D (Ubuntu 24.04, Blood v0.0.26, rustc 1.101.0) with deterministic fixtures and exact FNV-1a parity checksums. Full suite in <a href="../benchmarks/">Blood-Libs Benchmarks</a>.</p>
+          <div class="bench-grid">
+            <div class="bench-panel">
+              <div class="bench-panel-head">
+                <span class="bench-panel-title">Native x86_64 latency</span>
+                <span class="bench-verdict is-rust">Rust 1.05x faster</span>
+              </div>
+              <div class="bar-row"><span class="bar-label">Blood</span><div class="bar-track"><div class="bar-fill blood" style="width:100.0%"></div></div><span class="bar-val">3.911 ms</span></div>
+              <div class="bar-row"><span class="bar-label">Rust</span><div class="bar-track"><div class="bar-fill rust" style="width:95.2%"></div></div><span class="bar-val">3.722 ms</span></div>
+              <p class="bench-note">11 iters per sample, 15 ABBA rounds, lower is faster.</p>
+            </div>
+            
+            <div class="bench-panel">
+              <div class="bench-panel-head">
+                <span class="bench-panel-title">WASM32 freestanding (Node v22 V8)</span>
+                <span class="bench-verdict is-rust">Rust 1.08x faster</span>
+              </div>
+              <div class="bar-row"><span class="bar-label">Blood</span><div class="bar-track"><div class="bar-fill blood" style="width:100.0%"></div></div><span class="bar-val">5.447 ms</span></div>
+              <div class="bar-row"><span class="bar-label">Rust</span><div class="bar-track"><div class="bar-fill rust" style="width:92.9%"></div></div><span class="bar-val">5.062 ms</span></div>
+              <p class="bench-note">7 iters per sample, 0 host imports, lower is faster.</p>
+            </div>
+            <div class="bench-panel">
+              <div class="bench-panel-head">
+                <span class="bench-panel-title">Native ELF binary size</span>
+                <span class="bench-verdict is-blood">-46% vs Rust</span>
+              </div>
+              <div class="bar-row"><span class="bar-label">Blood</span><div class="bar-track"><div class="bar-fill blood" style="width:54.2%"></div></div><span class="bar-val">217.8 KiB</span></div>
+              <div class="bar-row"><span class="bar-label">Rust</span><div class="bar-track"><div class="bar-fill rust" style="width:100.0%"></div></div><span class="bar-val">401.7 KiB</span></div>
+              <p class="bench-note">WASM Oz gzip: <strong>17.4 KiB</strong> vs Rust 26.6 KiB (-35%)</p>
+            </div>
+            <div class="bench-panel">
+              <div class="bench-panel-head">
+                <span class="bench-panel-title">Native peak RSS</span>
+                <span class="bench-verdict is-blood">-14% vs Rust</span>
+              </div>
+              <div class="bar-row"><span class="bar-label">Blood</span><div class="bar-track"><div class="bar-fill blood" style="width:86.2%"></div></div><span class="bar-val">1880 KiB</span></div>
+              <div class="bar-row"><span class="bar-label">Rust</span><div class="bar-track"><div class="bar-fill rust" style="width:100.0%"></div></div><span class="bar-val">2180 KiB</span></div>
+              <p class="bench-note">Measured with default overflow traps enabled in Blood.</p>
+            </div>
+          </div>
+          
+          <div class="verify-box">
+            <div><span class="verify-label">Fixture size</span><span class="verify-val">188418 bytes</span></div>
+            <div><span class="verify-label">FNV-1a parity checksum</span><span class="verify-val">2348753317591143635</span></div>
+            <div><span class="verify-label">5x liveness scaling</span><span class="verify-val">Blood 5.00x / Rust 5.03x</span></div>
+            <div style="grid-column: 1 / -1;"><span class="verify-label">Fixture SHA-256</span><span class="verify-val">13ff230b5a5deaecb3400c058b04b3f867b6d6913f0257499d6f37ad1076d45b</span></div>
+          </div>
+          <div class="caveat-box"><strong>Methodology note</strong><p>Rust leads <strong>1.05×</strong> natively (<code>3.911 ms</code> vs <code>3.722 ms</code>) and Rust leads <strong>1.08×</strong> in WASM32 (-35% <code>Oz</code> gz), with <code>0 unsafe</code>, <code>caps: []</code>, -46% native ELF, and -14% Peak RSS.</p></div>
+        </section>
+
+      <section class="section" id="documentation">
+        <h2>Documentation</h2>
+        <div class="prose"><p>Clean-room, zero-allocation <strong>Snowball 3.2.1 stemming runtime and multi-language stemmer library</strong> in pure <strong>Blood <code>v0.0.26</code></strong>, with <strong>100% bit-for-bit parity</strong> against <a href="https://github.com/CurrySoftware/rust-stemmers" rel="noopener"><code>CurrySoftware/rust-stemmers</code></a> (<code>2.0.0</code>, 51.6M+ downloads, <code>MIT OR BSD-3-Clause</code>, Snowball <code>3.2.1</code>) across six major global languages:</p>
+<ol><li><strong>English (Porter2)</strong> (<code>Algorithm.English</code>)</li><li><strong>Portuguese</strong> (<code>Algorithm.Portuguese</code>)</li><li><strong>Spanish</strong> (<code>Algorithm.Spanish</code>)</li><li><strong>French</strong> (<code>Algorithm.French</code>)</li><li><strong>German</strong> (<code>Algorithm.German</code>)</li><li><strong>Italian</strong> (<code>Algorithm.Italian</code>)</li></ol>
+<h2 id="doc-capabilities-scope">Capabilities &amp; Scope<a class="heading-anchor" href="#doc-capabilities-scope" aria-label="Link to section">#</a></h2>
+<ul><li><strong>Zero-Allocation <code>SnowballEnv</code> Runtime (<code>env.blood</code>):</strong></li><li>Compact 20-byte <code>@derive(Copy, Eq, Hash, Show)</code> <code>SnowballEnv</code> operating directly in place on caller-owned mutable byte buffers (<code>mut buf: [u8]</code>) with zero per-replacement heap allocations.</li><li>Complete Snowball execution primitives: <code>in_grouping</code>, <code>out_grouping</code>, <code>in_grouping_b</code>, <code>out_grouping_b</code>, <code>go_in_grouping</code>, <code>go_out_grouping</code>, <code>go_in_grouping_b</code>, <code>go_out_grouping_b</code>, <code>find_among</code>, <code>find_among_b</code>, <code>slice_from</code>, <code>slice_del</code>, <code>insert</code>, <code>eq_s</code>, <code>eq_s_b</code>, <code>next_char</code>, <code>previous_char</code>, <code>hop</code>, <code>hop_back</code>, and <code>find_invalid_utf8</code>.</li><li>Fast ASCII UTF-8 paths, zero-copy suffix truncation when <code>ket == limit</code>, and zero-relocation 8-byte packed binary-searched <code>Among</code> tables (<code>tables.blood</code>, ~11 KiB total across all 6 languages).</li><li><strong>Six Snowball 3.2.1 Algorithms (<code>english.blood</code>, <code>portuguese.blood</code>, <code>spanish.blood</code>, <code>french.blood</code>, <code>german.blood</code>, <code>italian.blood</code>):</strong></li><li>Exact parity verified across all <strong>180,753</strong> official Snowball 3.2.1 vocabulary/output pairs from <code>rust-stemmers 2.0.0</code> (<code>29,417</code> English, <code>32,016</code> Portuguese, <code>28,390</code> Spanish, <code>20,403</code> French, <code>35,033</code> German, <code>35,494</code> Italian — <code>0</code> mismatches).</li><li>Preserves every Snowball 3.2.1 refinement: Porter2 <code>A_0</code>/<code>A_3</code>/<code>A_4</code>/<code>A_11</code> exceptions and <code>past</code> short-syllable rule; Portuguese <code>ã</code>/<code>õ</code> nasal folding and <code>ç</code> cleanup; Spanish attached pronouns and accent stripping; French elisions (<code>l&#x27;</code>, <code>d&#x27;</code>, <code>qu&#x27;</code>), diaeresis (<code>ë</code>/<code>ï</code>), <code>amment</code>/<code>emment</code> fallthrough, and <code>palais</code>/<code>mauvais</code> exceptions; German <code>ß -&gt; ss</code>, <code>ae</code>/<code>oe</code>/<code>ue</code> umlaut folding (<code>qu</code> preserved), <code>-et</code> exceptions, and apostrophe stripping; Italian elisions, <code>divan</code> RV rule, clitics, and <code>ch</code>/<code>gh</code> cleanup.</li><li><strong>Ergonomic &amp; Zero-Alloc APIs (<code>types.blood</code>, <code>stemmer.blood</code>):</strong></li><li><code>Algorithm</code> (<code>@derive(Copy, Eq, Hash, Show)</code>) with <code>id</code>, <code>from_id</code>, <code>name</code>, <code>iso_code</code>, and <code>parse</code>.</li><li><code>Stemmer</code> (<code>@derive(Copy, Eq, Hash, Show)</code>) with <code>Stemmer.create(alg)</code>, <code>stem(word: str) -&gt; str</code>, <code>stem_into</code>, and <code>stem_bytes_in_place</code>.</li><li>Top-level zero-allocation <code>stem_into(alg, word, mut out) -&gt; u64 fails { StemError }</code> and <code>stem_bytes_in_place(alg, mut buf, len) -&gt; u64 fails { StemError }</code>, both proven under <code>@budget(max_heap_allocs: 0)</code>.</li></ul>
+<h2 id="doc-design-highlights">Design Highlights<a class="heading-anchor" href="#doc-design-highlights" aria-label="Link to section">#</a></h2>
+<ul><li><strong>Pure &amp; freestanding:</strong> <code>caps: []</code>, <code>0 unsafe</code>, <code>0 extern service</code>, <strong>0 external dependencies</strong> (<code>std</code> only) — compiles identically on native LLVM, BIR VM, and freestanding <code>wasm32-unknown-unknown</code> (<code>0</code> host imports).</li><li><strong>Proven zero-allocation hot paths (<code>@budget(max_heap_allocs: 0)</code>):</strong> <code>stem_into</code>, <code>stem_bytes_in_place</code>, and <code>SnowballEnv</code> operations pass <code>@budget(max_heap_allocs: 0)</code> verification across all 6 languages in the Blood BIR VM.</li><li><strong>Fuzz &amp; property hardened:</strong> <code>std.Tape</code> property tests verify valid UTF-8 output, bounded output length (<code>&lt;= word.len()</code>), guaranteed termination, tight-buffer handling, and bit-exact equivalence across <code>stem_into</code>, <code>stem_bytes_in_place</code>, and <code>stem</code>, plus zero-trap fuzzing on arbitrary raw bytes.</li></ul>
+<h2 id="doc-installation">Installation<a class="heading-anchor" href="#doc-installation" aria-label="Link to section">#</a></h2>
+<p>Add <code>snowball_stemmer</code> to your <code>package.blood</code>:</p>
+<div class="copy-block"><div class="copy-head"><span class="mono">blood</span><button type="button" class="copy-btn" data-copy="doc-code-1" aria-label="Copy blood snippet">Copy</button></div><pre><code id="doc-code-1"><span class="tok-kw">Package</span> {
+    name: <span class="tok-str">&quot;my_app&quot;</span>
+    src: <span class="tok-str">&quot;.&quot;</span>
+    deps: [
+        <span class="tok-kw">Dep</span> {
+            name: <span class="tok-str">&quot;snowball_stemmer&quot;</span>
+            git: <span class="tok-str">&quot;https://github.com/Blood-Libs/snowball-stemmer&quot;</span>
+            tag: <span class="tok-str">&quot;v0.1.0&quot;</span>
+            caps: []
+        }
+    ]
+    caps: []
+}</code></pre></div>
+<h2 id="doc-quick-start">Quick Start<a class="heading-anchor" href="#doc-quick-start" aria-label="Link to section">#</a></h2>
+<h3 id="doc-ergonomic-string-stemming">Ergonomic String Stemming<a class="heading-anchor" href="#doc-ergonomic-string-stemming" aria-label="Link to section">#</a></h3>
+<div class="copy-block"><div class="copy-head"><span class="mono">blood</span><button type="button" class="copy-btn" data-copy="doc-code-2" aria-label="Copy blood snippet">Copy</button></div><pre><code id="doc-code-2"><span class="tok-kw">let</span> en: snowball_stemmer.Stemmer = snowball_stemmer.Stemmer.create(.English)
+<span class="tok-kw">assert</span> en.stem(<span class="tok-str">&quot;fruitlessly&quot;</span>) == <span class="tok-str">&quot;fruitless&quot;</span>
+<span class="tok-kw">assert</span> en.stem(<span class="tok-str">&quot;internationalization&quot;</span>) == <span class="tok-str">&quot;internation&quot;</span>
+
+<span class="tok-kw">assert</span> snowball_stemmer.stem(.Portuguese, <span class="tok-str">&quot;comunicação&quot;</span>) == <span class="tok-str">&quot;comunic&quot;</span>
+<span class="tok-kw">assert</span> snowball_stemmer.stem(.Spanish, <span class="tok-str">&quot;decírselo&quot;</span>) == <span class="tok-str">&quot;dec&quot;</span>
+<span class="tok-kw">assert</span> snowball_stemmer.stem(.French, <span class="tok-str">&quot;établissements&quot;</span>) == <span class="tok-str">&quot;établ&quot;</span>
+<span class="tok-kw">assert</span> snowball_stemmer.stem(.German, <span class="tok-str">&quot;möglichkeit&quot;</span>) == <span class="tok-str">&quot;moglich&quot;</span>
+<span class="tok-kw">assert</span> snowball_stemmer.stem(.Italian, <span class="tok-str">&quot;dell&#x27;acqua&quot;</span>) == <span class="tok-str">&quot;acqua&quot;</span>
+<span class="tok-kw">assert</span> snowball_stemmer.stem(.Italian, <span class="tok-str">&quot;all&#x27;inizio&quot;</span>) == <span class="tok-str">&quot;iniz&quot;</span></code></pre></div>
+<h3 id="doc-zero-allocation-buffer-stemming-budgetmax-heap-allocs-0">Zero-Allocation Buffer Stemming (<code>@budget(max_heap_allocs: 0)</code>)<a class="heading-anchor" href="#doc-zero-allocation-buffer-stemming-budgetmax-heap-allocs-0" aria-label="Link to section">#</a></h3>
+<div class="copy-block"><div class="copy-head"><span class="mono">blood</span><button type="button" class="copy-btn" data-copy="doc-code-3" aria-label="Copy blood snippet">Copy</button></div><pre><code id="doc-code-3"><span class="tok-kw">let</span> out: [<span class="tok-type">u8</span>; <span class="tok-num">64</span>] = [<span class="tok-num">0u8</span>; <span class="tok-num">64</span>]
+<span class="tok-kw">let</span> n: <span class="tok-type">u64</span> = snowball_stemmer.stem_into(.English, <span class="tok-str">&quot;consolidation&quot;</span>, <span class="tok-kw">mut</span> out)?
+<span class="tok-kw">assert</span> std.bytes.eq(out[<span class="tok-num">0u64</span>..n], <span class="tok-str">&quot;consolid&quot;</span>)
+
+<span class="tok-kw">let</span> buf: [<span class="tok-type">u8</span>; <span class="tok-num">32</span>] = [<span class="tok-num">0u8</span>; <span class="tok-num">32</span>]
+<span class="tok-com">// Copy UTF-8 bytes into buf[0..len], then stem in place with 0 heap allocations:</span>
+<span class="tok-kw">let</span> stem_len: <span class="tok-type">u64</span> = snowball_stemmer.stem_bytes_in_place(.German, <span class="tok-kw">mut</span> buf, len)?</code></pre></div>
+<blockquote><p><strong>Input expectation:</strong> Matching <code>rust-stemmers 2.0.0</code> and Snowball 3.2.1, input words are expected to already be lowercased.</p></blockquote>
+<h2 id="doc-parity-coverage-vs-upstream-rust-stemmers-200">Parity &amp; Coverage vs Upstream <code>rust-stemmers 2.0.0</code><a class="heading-anchor" href="#doc-parity-coverage-vs-upstream-rust-stemmers-200" aria-label="Link to section">#</a></h2>
+<div class="table-wrap"><table><thead><tr><th>Capability</th><th>Upstream <code>rust-stemmers 2.0.0</code></th><th><code>snowball_stemmer</code> <code>v0.1.0</code></th></tr></thead><tbody><tr><td><code>SnowballEnv</code> runtime (<code>grouping</code>, <code>find_among</code>, <code>slice_*</code>, <code>insert</code>, <code>eq_s*</code>)</td><td>Yes (<code>String</code> alloc per replace)</td><td>Yes (in-place, <code>@budget(max_heap_allocs: 0)</code>)</td></tr><tr><td>English (Porter2 / Snowball 3.2.1)</td><td>Yes (<code>29,417</code> voc pairs)</td><td>Yes (<code>29,417/29,417</code> bit-exact)</td></tr><tr><td>Portuguese (Snowball 3.2.1)</td><td>Yes (<code>32,016</code> voc pairs)</td><td>Yes (<code>32,016/32,016</code> bit-exact)</td></tr><tr><td>Spanish (Snowball 3.2.1)</td><td>Yes (<code>28,390</code> voc pairs)</td><td>Yes (<code>28,390/28,390</code> bit-exact)</td></tr><tr><td>French (Snowball 3.2.1)</td><td>Yes (<code>20,403</code> voc pairs)</td><td>Yes (<code>20,403/20,403</code> bit-exact)</td></tr><tr><td>German (Snowball 3.2.1)</td><td>Yes (<code>35,033</code> voc pairs)</td><td>Yes (<code>35,033/35,033</code> bit-exact)</td></tr><tr><td>Italian (Snowball 3.2.1)</td><td>Yes (<code>35,494</code> voc pairs)</td><td>Yes (<code>35,494/35,494</code> bit-exact)</td></tr><tr><td>Zero-alloc <code>stem_into</code> / <code>stem_bytes_in_place</code></td><td>No (<code>Cow&lt;str&gt;</code> + <code>String</code>)</td><td>Yes (<code>@budget(max_heap_allocs: 0)</code>)</td></tr><tr><td>Additional regional Snowball languages / <code>serde</code></td><td>Optional / 32 more languages</td><td>Out of scope for <code>v0.1.0</code> (focused 6-language core)</td></tr></tbody></table></div>
+<h2 id="doc-benchmarks-blood-v0026-pkg-v010-vs-rust-1101">Benchmarks (Blood <code>v0.0.26</code> / pkg <code>v0.1.0</code> vs Rust <code>1.101</code>)<a class="heading-anchor" href="#doc-benchmarks-blood-v0026-pkg-v010-vs-rust-1101" aria-label="Link to section">#</a></h2>
+<p>Measured on Linux x86_64 (AMD Ryzen 9 9950X3D, Ubuntu 24.04 Docker, Clang 18.1.3, LLD/<code>wasm-ld</code> 18.1.3, <code>rustc 1.101.0</code>, Node.js v22.24.0 V8, <code>wasm-opt</code> 108, <code>gzip -9 -n</code>) against <code>rust-stemmers</code> 2.0.0 using identical fixtures, identical FNV-1a 64-bit output checksums (<code>2348753317591143635</code>), ABBA interleaving, and <code>5×</code> liveness gates. Full harness and all 280 libraries: <a href="../benchmarks/"><code>Blood-Libs/benchmarks</code></a>.</p>
+<p><strong>Workload:</strong> 279-snowball-stemmer Benchmark Workload (6-Language Snowball 3.2.1 Stemming)</p>
+<div class="table-wrap"><table><thead><tr><th>Metric</th><th class="num">Blood <code>v0.0.26</code> (<code>0 unsafe</code>)</th><th class="num">Rust <code>1.101</code> (<code>lto=fat</code>)</th><th>Comparison</th></tr></thead><tbody><tr><td><strong>Native x86_64 speed</strong> (median, 15 ABBA)</td><td class="num">3.911 ms/call</td><td class="num">3.722 ms/call</td><td>Rust 1.05× faster</td></tr><tr><td><strong>Native Peak RSS</strong> (<code>/usr/bin/time -v</code>)</td><td class="num">1880 KiB</td><td class="num">2180 KiB</td><td>-14%</td></tr><tr><td><strong>Native ELF binary</strong> (stripped release)</td><td class="num">217.8 KiB</td><td class="num">401.7 KiB</td><td>-46%</td></tr><tr><td><strong>Release build time</strong> (cold)</td><td class="num">2.9s</td><td class="num">4.5s</td><td>1.6× faster Blood build</td></tr><tr><td><strong>WASM32 speed</strong> (Node V8, 0 host imports)</td><td class="num">5.447 ms/call</td><td class="num">5.062 ms/call</td><td>Rust 1.08× faster</td></tr><tr><td><strong>WASM32 <code>speed</code> size</strong> (raw / <code>gzip -9 -n</code>)</td><td class="num">82.1 KiB / <strong>25.4 KiB</strong></td><td class="num">97.7 KiB / 29.3 KiB</td><td>-13% gzip</td></tr><tr><td><strong>WASM32 <code>size + wasm-opt -Oz</code></strong> (raw / gz)</td><td class="num">45.1 KiB / <strong>17.4 KiB</strong></td><td class="num">69.5 KiB / 26.6 KiB</td><td>-35% gzip</td></tr><tr><td><strong>Native LLVM test suite</strong> (<code>--engine native</code>)</td><td class="num"><code>ok listed=0 picked=59 executed=59 passed=59 failed=0 skipped=0 refused=0</code> (1.05s)</td><td class="num">—</td><td>0 failed, 0 refused</td></tr></tbody></table></div>
+<blockquote><p><strong>Honest note:</strong> Rust leads <strong>1.05×</strong> natively (<code>3.911 ms</code> vs <code>3.722 ms</code>) and Rust leads <strong>1.08×</strong> in WASM32 (-35% <code>Oz</code> gz), with <code>0 unsafe</code>, <code>caps: []</code>, -46% native ELF, and -14% Peak RSS.</p></blockquote>
+<h2 id="doc-credits-license">Credits &amp; License<a class="heading-anchor" href="#doc-credits-license" aria-label="Link to section">#</a></h2>
+<ul><li>Licensed under the <strong>MIT License</strong> (see <a href="https://github.com/Blood-Libs/snowball-stemmer/blob/main/LICENSE" rel="noopener"><code>LICENSE</code></a>).</li><li>Upstream attribution for <code>rust-stemmers 2.0.0</code> and the Snowball Project (<code>3.2.1</code>) is documented in <a href="https://github.com/Blood-Libs/snowball-stemmer/blob/main/NOTICE.md" rel="noopener"><code>NOTICE.md</code></a>.</li></ul></div>
+      </section>
+
+      
+    <section class="section" id="api">
+      <h2>API &amp; Modules</h2>
+      <p class="section-lead">13 Blood files, 6,505 LOC, 12 public functions, and 6 public types/constants extracted directly from <span class="mono">main</span>.</p>
+      
+      <div class="toolbar">
+        <div class="field field-search">
+          <label for="mod-search">Filter modules and symbols</label>
+          <input id="mod-search" class="input" type="search" placeholder="Search file path, pub fn, struct, enum..." autocomplete="off">
+        </div>
+      </div>
+      <div class="results-bar">
+        <span id="mod-count">Showing 12 of 12 files</span>
+      </div>
+      <div class="module-list" id="mod-list">
+        <details class="module-row" data-search="english.blood pub fn stem_english(mut env: snowballenv, mut buf: [u8]) "><summary><span class="mod-file">english.blood</span><span class="mod-meta mod-hide-sm">598 LOC</span><span class="mod-meta mod-hide-sm">0 types</span><span class="mod-meta">1 pub fn</span></summary><div class="mod-body"><p class="mod-group-label">Public functions</p><ul class="mod-sig-list"><li><span class="tok-kw">pub</span> <span class="tok-kw">fn</span> stem_english(<span class="tok-kw">mut</span> env: SnowballEnv, <span class="tok-kw">mut</span> buf: [<span class="tok-type">u8</span>])</li></ul><p style="margin:0.75rem 0 0;font-size:0.8125rem;"><a href="https://github.com/Blood-Libs/snowball-stemmer/blob/main/english.blood" rel="noopener">View english.blood on GitHub</a></p></div></details><details class="module-row" data-search="env.blood pub fn find_invalid_utf8(b: [u8]) -&gt; option&lt;u64&gt; pub fn find_among_packed( mut env: snowballenv, buf: [u8], pool: [u8], meta: [u64], ) -&gt; i32 pub fn find_among_b_packed( mut env: snowballenv, buf: [u8], pool: [u8], meta: [u64], ) -&gt; i32 pub struct among pub struct snowballenv"><summary><span class="mod-file">env.blood</span><span class="mod-meta mod-hide-sm">916 LOC</span><span class="mod-meta mod-hide-sm">2 types</span><span class="mod-meta">3 pub fn</span></summary><div class="mod-body"><p class="mod-group-label">Public types & constants</p><ul class="mod-sig-list"><li><span class="tok-kw">pub</span> <span class="tok-kw">struct</span> Among</li><li><span class="tok-kw">pub</span> <span class="tok-kw">struct</span> SnowballEnv</li></ul><p class="mod-group-label">Public functions</p><ul class="mod-sig-list"><li><span class="tok-kw">pub</span> <span class="tok-kw">fn</span> find_invalid_utf8(b: [<span class="tok-type">u8</span>]) -&gt; <span class="tok-type">Option</span>&lt;<span class="tok-type">u64</span>&gt;</li><li><span class="tok-kw">pub</span> <span class="tok-kw">fn</span> find_among_packed( <span class="tok-kw">mut</span> env: SnowballEnv, buf: [<span class="tok-type">u8</span>], pool: [<span class="tok-type">u8</span>], meta: [<span class="tok-type">u64</span>], ) -&gt; <span class="tok-type">i32</span></li><li><span class="tok-kw">pub</span> <span class="tok-kw">fn</span> find_among_b_packed( <span class="tok-kw">mut</span> env: SnowballEnv, buf: [<span class="tok-type">u8</span>], pool: [<span class="tok-type">u8</span>], meta: [<span class="tok-type">u64</span>], ) -&gt; <span class="tok-type">i32</span></li></ul><p style="margin:0.75rem 0 0;font-size:0.8125rem;"><a href="https://github.com/Blood-Libs/snowball-stemmer/blob/main/env.blood" rel="noopener">View env.blood on GitHub</a></p></div></details><details class="module-row" data-search="french.blood pub fn stem_french(mut env: snowballenv, mut buf: [u8]) "><summary><span class="mod-file">french.blood</span><span class="mod-meta mod-hide-sm">734 LOC</span><span class="mod-meta mod-hide-sm">0 types</span><span class="mod-meta">1 pub fn</span></summary><div class="mod-body"><p class="mod-group-label">Public functions</p><ul class="mod-sig-list"><li><span class="tok-kw">pub</span> <span class="tok-kw">fn</span> stem_french(<span class="tok-kw">mut</span> env: SnowballEnv, <span class="tok-kw">mut</span> buf: [<span class="tok-type">u8</span>])</li></ul><p style="margin:0.75rem 0 0;font-size:0.8125rem;"><a href="https://github.com/Blood-Libs/snowball-stemmer/blob/main/french.blood" rel="noopener">View french.blood on GitHub</a></p></div></details><details class="module-row" data-search="german.blood pub fn stem_german(mut env: snowballenv, mut buf: [u8]) "><summary><span class="mod-file">german.blood</span><span class="mod-meta mod-hide-sm">352 LOC</span><span class="mod-meta mod-hide-sm">0 types</span><span class="mod-meta">1 pub fn</span></summary><div class="mod-body"><p class="mod-group-label">Public functions</p><ul class="mod-sig-list"><li><span class="tok-kw">pub</span> <span class="tok-kw">fn</span> stem_german(<span class="tok-kw">mut</span> env: SnowballEnv, <span class="tok-kw">mut</span> buf: [<span class="tok-type">u8</span>])</li></ul><p style="margin:0.75rem 0 0;font-size:0.8125rem;"><a href="https://github.com/Blood-Libs/snowball-stemmer/blob/main/german.blood" rel="noopener">View german.blood on GitHub</a></p></div></details><details class="module-row" data-search="italian.blood pub fn stem_italian(mut env: snowballenv, mut buf: [u8]) "><summary><span class="mod-file">italian.blood</span><span class="mod-meta mod-hide-sm">464 LOC</span><span class="mod-meta mod-hide-sm">0 types</span><span class="mod-meta">1 pub fn</span></summary><div class="mod-body"><p class="mod-group-label">Public functions</p><ul class="mod-sig-list"><li><span class="tok-kw">pub</span> <span class="tok-kw">fn</span> stem_italian(<span class="tok-kw">mut</span> env: SnowballEnv, <span class="tok-kw">mut</span> buf: [<span class="tok-type">u8</span>])</li></ul><p style="margin:0.75rem 0 0;font-size:0.8125rem;"><a href="https://github.com/Blood-Libs/snowball-stemmer/blob/main/italian.blood" rel="noopener">View italian.blood on GitHub</a></p></div></details><details class="module-row" data-search="portuguese.blood pub fn stem_portuguese(mut env: snowballenv, mut buf: [u8]) "><summary><span class="mod-file">portuguese.blood</span><span class="mod-meta mod-hide-sm">411 LOC</span><span class="mod-meta mod-hide-sm">0 types</span><span class="mod-meta">1 pub fn</span></summary><div class="mod-body"><p class="mod-group-label">Public functions</p><ul class="mod-sig-list"><li><span class="tok-kw">pub</span> <span class="tok-kw">fn</span> stem_portuguese(<span class="tok-kw">mut</span> env: SnowballEnv, <span class="tok-kw">mut</span> buf: [<span class="tok-type">u8</span>])</li></ul><p style="margin:0.75rem 0 0;font-size:0.8125rem;"><a href="https://github.com/Blood-Libs/snowball-stemmer/blob/main/portuguese.blood" rel="noopener">View portuguese.blood on GitHub</a></p></div></details><details class="module-row" data-search="spanish.blood pub fn stem_spanish(mut env: snowballenv, mut buf: [u8]) "><summary><span class="mod-file">spanish.blood</span><span class="mod-meta mod-hide-sm">453 LOC</span><span class="mod-meta mod-hide-sm">0 types</span><span class="mod-meta">1 pub fn</span></summary><div class="mod-body"><p class="mod-group-label">Public functions</p><ul class="mod-sig-list"><li><span class="tok-kw">pub</span> <span class="tok-kw">fn</span> stem_spanish(<span class="tok-kw">mut</span> env: SnowballEnv, <span class="tok-kw">mut</span> buf: [<span class="tok-type">u8</span>])</li></ul><p style="margin:0.75rem 0 0;font-size:0.8125rem;"><a href="https://github.com/Blood-Libs/snowball-stemmer/blob/main/spanish.blood" rel="noopener">View spanish.blood on GitHub</a></p></div></details><details class="module-row" data-search="stemmer.blood pub fn stem_bytes_in_place(alg: algorithm, mut buf: [u8], len: u64) -&gt; u64 fails pub fn stem_into(alg: algorithm, word: [u8], mut out: [u8]) -&gt; u64 fails pub fn stem(alg: algorithm, word: str) -&gt; str "><summary><span class="mod-file">stemmer.blood</span><span class="mod-meta mod-hide-sm">193 LOC</span><span class="mod-meta mod-hide-sm">0 types</span><span class="mod-meta">3 pub fn</span></summary><div class="mod-body"><p class="mod-group-label">Public functions</p><ul class="mod-sig-list"><li><span class="tok-kw">pub</span> <span class="tok-kw">fn</span> stem_bytes_in_place(alg: Algorithm, <span class="tok-kw">mut</span> buf: [<span class="tok-type">u8</span>], len: <span class="tok-type">u64</span>) -&gt; <span class="tok-type">u64</span> <span class="tok-kw">fails</span></li><li><span class="tok-kw">pub</span> <span class="tok-kw">fn</span> stem_into(alg: Algorithm, word: [<span class="tok-type">u8</span>], <span class="tok-kw">mut</span> out: [<span class="tok-type">u8</span>]) -&gt; <span class="tok-type">u64</span> <span class="tok-kw">fails</span></li><li><span class="tok-kw">pub</span> <span class="tok-kw">fn</span> stem(alg: Algorithm, word: <span class="tok-type">str</span>) -&gt; <span class="tok-type">str</span></li></ul><p style="margin:0.75rem 0 0;font-size:0.8125rem;"><a href="https://github.com/Blood-Libs/snowball-stemmer/blob/main/stemmer.blood" rel="noopener">View stemmer.blood on GitHub</a></p></div></details><details class="module-row" data-search="tables.blood  "><summary><span class="mod-file">tables.blood</span><span class="mod-meta mod-hide-sm">736 LOC</span><span class="mod-meta mod-hide-sm">0 types</span><span class="mod-meta">0 pub fn</span></summary><div class="mod-body"><p class="mod-group-label">Internal or re-export module. Inspect full source on GitHub.</p><p style="margin:0.75rem 0 0;font-size:0.8125rem;"><a href="https://github.com/Blood-Libs/snowball-stemmer/blob/main/tables.blood" rel="noopener">View tables.blood on GitHub</a></p></div></details><details class="module-row" data-search="types.blood  pub enum algorithm pub enum stemerrorkind pub struct stemerror pub struct stemmer"><summary><span class="mod-file">types.blood</span><span class="mod-meta mod-hide-sm">157 LOC</span><span class="mod-meta mod-hide-sm">4 types</span><span class="mod-meta">0 pub fn</span></summary><div class="mod-body"><p class="mod-group-label">Public types & constants</p><ul class="mod-sig-list"><li><span class="tok-kw">pub</span> <span class="tok-kw">enum</span> Algorithm</li><li><span class="tok-kw">pub</span> <span class="tok-kw">enum</span> StemErrorKind</li><li><span class="tok-kw">pub</span> <span class="tok-kw">struct</span> StemError</li><li><span class="tok-kw">pub</span> <span class="tok-kw">struct</span> Stemmer</li></ul><p style="margin:0.75rem 0 0;font-size:0.8125rem;"><a href="https://github.com/Blood-Libs/snowball-stemmer/blob/main/types.blood" rel="noopener">View types.blood on GitHub</a></p></div></details><details class="module-row" data-search="budget_property_tests.blood test suite"><summary><span class="mod-file">budget_property_tests.blood</span><span class="mod-meta mod-hide-sm">382 LOC</span><span class="mod-meta mod-hide-sm">Test suite</span><span class="mod-meta">0 tests</span></summary><div class="mod-body"><p style="margin:0;font-size:0.8125rem;">Verification test file. <a href="https://github.com/Blood-Libs/snowball-stemmer/blob/main/budget_property_tests.blood" rel="noopener">View budget_property_tests.blood on GitHub</a></p></div></details><details class="module-row" data-search="stemmer_tests.blood test suite"><summary><span class="mod-file">stemmer_tests.blood</span><span class="mod-meta mod-hide-sm">1109 LOC</span><span class="mod-meta mod-hide-sm">Test suite</span><span class="mod-meta">0 tests</span></summary><div class="mod-body"><p style="margin:0;font-size:0.8125rem;">Verification test file. <a href="https://github.com/Blood-Libs/snowball-stemmer/blob/main/stemmer_tests.blood" rel="noopener">View stemmer_tests.blood on GitHub</a></p></div></details>
+      </div>
+    </section>
+
+      
+        <section class="section" id="changelog">
+          <h2>Changelog</h2>
+          <div class="prose"><p>All notable changes to <code>snowball_stemmer</code> (<code>Blood-Libs/snowball-stemmer</code>) are documented here.</p>
+<h2 id="chg-010---2026-12-31">[0.1.0] - 2026-12-31<a class="heading-anchor" href="#chg-010---2026-12-31" aria-label="Link to section">#</a></h2>
+<h3 id="chg-added">Added<a class="heading-anchor" href="#chg-added" aria-label="Link to section">#</a></h3>
+<ul><li><strong>Core Types (<code>types.blood</code>):</strong> <code>Algorithm</code> (<code>English</code>, <code>Portuguese</code>, <code>Spanish</code>, <code>French</code>, <code>German</code>, <code>Italian</code>) with <code>id</code>, <code>from_id</code>, <code>name</code>, <code>iso_code</code>, and <code>parse</code>; copyable <code>Stemmer</code> handle (<code>Stemmer.create</code>, <code>algorithm</code>, <code>stem</code>, <code>stem_into</code>, <code>stem_bytes_in_place</code>); zero-allocation <code>StemError</code> and <code>StemErrorKind</code> (<code>BufferTooSmall</code>, <code>InvalidUtf8</code>, <code>InvalidLength</code>).</li><li><strong>Zero-Allocation <code>SnowballEnv</code> Runtime (<code>env.blood</code>):</strong> Complete mutable in-place Snowball runtime (<code>in_grouping</code>, <code>out_grouping</code>, <code>in_grouping_b</code>, <code>out_grouping_b</code>, <code>go_in_grouping</code>, <code>go_out_grouping</code>, <code>go_in_grouping_b</code>, <code>go_out_grouping_b</code>, <code>find_among</code>, <code>find_among_b</code>, <code>slice_from</code>, <code>slice_del</code>, <code>insert</code>, <code>eq_s</code>, <code>eq_s_b</code>, <code>next_char</code>, <code>previous_char</code>, <code>hop</code>, <code>hop_back</code>), RFC 3629 UTF-8 validator (<code>find_invalid_utf8</code>), public <code>Among</code> struct, and zero-relocation 8-byte packed <code>Among</code> binary search.</li><li><strong>Six Snowball 3.2.1 Algorithms (<code>english.blood</code>, <code>portuguese.blood</code>, <code>spanish.blood</code>, <code>french.blood</code>, <code>german.blood</code>, <code>italian.blood</code>, <code>tables.blood</code>):</strong> 100% bit-for-bit parity with <code>rust-stemmers 2.0.0</code> (Snowball 3.2.1), including all Porter2 exceptions (<code>A_0</code>, <code>A_3</code>, <code>A_4</code>, <code>A_11</code>), Portuguese nasal vowel folding (<code>ã</code>/<code>õ</code>), Spanish attached pronouns and accent stripping, French elisions/diaeresis/verb exceptions, German umlaut/eszett folding and apostrophe suffixes, and Italian elisions/<code>divan</code> RV rule/clitics.</li><li><strong>Ergonomic &amp; Zero-Alloc Entry Points (<code>stemmer.blood</code>):</strong> <code>stem_into</code>, <code>stem_bytes_in_place</code> (both proven under <code>@budget(max_heap_allocs: 0)</code>), and <code>stem(alg, word: str) -&gt; str</code> plus matching <code>Stemmer</code> methods.</li><li><strong>Verification Suite (<code>stemmer_tests.blood</code>, <code>budget_property_tests.blood</code>):</strong> Comprehensive unit tests across all <code>SnowballEnv</code> primitives and all 6 languages, <code>@budget(max_heap_allocs: 0)</code> proofs for every language, <code>std.Tape</code> property tests (valid UTF-8 output, bounded length, termination, API equivalence), and zero-trap fuzz tests on arbitrary byte inputs.</li></ul></div>
+        </section>
+
+      <section class="section" id="related">
+        <h2>Related Packages</h2>
+        <p class="section-lead">Category: Text, Search &amp; Unicode. Topics: blood, blood-lang, nlp, porter2, search, snowball, stemmer, wasm32, zero-alloc, zero-unsafe.</p>
+        <div class="related-grid"><a class="pkg-card" href="../fst/"><div class="pkg-card-top"><span class="pkg-name">fst</span><span class="pkg-ver">v0.2.0</span></div><p class="pkg-desc">Finite State Transducers (Map/Set) with Levenshtein, Subsequence, and multi-FST set ops</p></a><a class="pkg-card" href="../whatlang/"><div class="pkg-card-top"><span class="pkg-name">whatlang</span><span class="pkg-ver">v0.1.0</span></div><p class="pkg-desc">70-language &amp; 25-script natural language detector: compact 89.6 KiB inverted trigram index, SIMD u8x32 script scan, stack hash table @budget(max_heap_allocs: 0) &amp; 100% whatlang 0.18.0 parity</p></a><a class="pkg-card" href="../tantivy/"><div class="pkg-card-top"><span class="pkg-name">tantivy</span><span class="pkg-ver">v0.2.0</span></div><p class="pkg-desc">Embedded full-text search engine with BM25, phrases, facets, and RamDirectory</p></a><a class="pkg-card" href="../tiktoken/"><div class="pkg-card-top"><span class="pkg-name">tiktoken</span><span class="pkg-ver">v0.1.0</span></div><p class="pkg-desc">BPE tokenizer compatible with OpenAI tiktoken (cl100k_base, o200k_base, r50k/p50k)</p></a><a class="pkg-card" href="../unicode-text/"><div class="pkg-card-top"><span class="pkg-name">unicode-text</span><span class="pkg-ver">v0.2.0</span></div><p class="pkg-desc">Unicode 18.0.0 UAX #29 segmentation, UAX #15 NFC/NFD/NFKC/NFKD normalization, and UAX #11 terminal width</p></a><a class="pkg-card" href="../textwrap/"><div class="pkg-card-top"><span class="pkg-name">textwrap</span><span class="pkg-ver">v0.1.0</span></div><p class="pkg-desc">Knuth-Plass optimal-fit and greedy Unicode-aware word wrapping, ANSI-preserving wrap, indent/dedent/refill, and hyphenation</p></a></div>
+        <nav class="pager" aria-label="Adjacent packages"><a href="../deunicode/"><span class="pager-dir">Previous package</span><span class="pager-name">deunicode</span></a><a class="next" href="../cvss-score/"><span class="pager-dir">Next package</span><span class="pager-name">cvss-score</span></a></nav>
+      </section>
+    </div>
+    
+  </main>
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>Blood-Libs</strong>: pure Blood (<span class="mono">caps: []</span>, 0 unsafe, freestanding <span class="mono">wasm32-unknown-unknown</span>) libraries.
+        <br>Updated 2027-01-01. Package license: MIT.
+      </div>
+      <div class="footer-links">
+        <a href="../">Catalog</a>
+        <a href="../benchmarks/" >Benchmarks</a>
+        <a href="./llms.txt">llms.txt</a>
+        <a href="https://github.com/Blood-Libs" rel="noopener">GitHub Org</a>
+      </div>
+    </div>
+  </footer>
+  <script src="./app.js" defer></script>
+</body>
+</html>

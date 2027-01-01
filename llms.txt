@@ -1,0 +1,31 @@
+# snowball-stemmer (Blood-Libs)
+
+> Pure-Blood (caps: [], 0 unsafe, freestanding wasm32) zero-dep 6-language Snowball 3.2.1 / Porter2 stemmer (EN/PT/ES/FR/DE/IT): 20B Copy in-place SnowballEnv, 8B packed Among tables, 180,753/180,753 official pairs, @budget(max_heap_allocs: 0) & rust-stemmers 2.0.0 parity
+
+- Version: v0.1.0
+- Package name: snowball_stemmer
+- Install: `blood pkg add github:Blood-Libs/snowball-stemmer@v0.1.0 --name snowball_stemmer`
+- License: MIT
+- Purity: caps: [], 0 unsafe, freestanding wasm32-unknown-unknown
+- Category: Text, Search & Unicode
+- Repository: https://github.com/Blood-Libs/snowball-stemmer
+- Docs: https://blood-libs.github.io/snowball-stemmer/
+- Benchmarks: https://blood-libs.github.io/benchmarks/
+
+## Benchmark Summary (vs Rust 1.101, Ryzen 9 9950X3D)
+- Native x86_64: Blood 3.911 ms vs Rust 3.722 ms (0.95x Rust/Blood)
+- WASM32: Blood 5.447 ms vs Rust 5.062 ms
+- Native ELF: Blood 217.8 KiB vs Rust 401.7 KiB (-46%)
+- Peak RSS: Blood 1880 KiB vs Rust 2180 KiB (-14%)
+
+## Modules (10 source files, 6505 LOC, 12 pub fn)
+- `english.blood` (598 LOC, 1 pub fn, 0 pub types)
+- `env.blood` (916 LOC, 3 pub fn, 2 pub types)
+- `french.blood` (734 LOC, 1 pub fn, 0 pub types)
+- `german.blood` (352 LOC, 1 pub fn, 0 pub types)
+- `italian.blood` (464 LOC, 1 pub fn, 0 pub types)
+- `portuguese.blood` (411 LOC, 1 pub fn, 0 pub types)
+- `spanish.blood` (453 LOC, 1 pub fn, 0 pub types)
+- `stemmer.blood` (193 LOC, 3 pub fn, 0 pub types)
+- `tables.blood` (736 LOC, 0 pub fn, 0 pub types)
+- `types.blood` (157 LOC, 0 pub fn, 4 pub types)
