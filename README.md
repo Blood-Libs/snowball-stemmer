@@ -1,8 +1,18 @@
 # `snowball_stemmer` — Pure Blood Zero-Alloc Snowball Stemming Library
 
-<!-- blood-libs:install:start -->
-> **Install (Blood `v0.0.26`):** `blood pkg add github:Blood-Libs/snowball-stemmer@v0.1.0 --name snowball_stemmer` · Pure Blood (`caps: []`, `0 unsafe`, native + freestanding `wasm32-unknown-unknown`).
-<!-- blood-libs:install:end -->
+<!-- blood-libs:header:start -->
+<p align="left"><a href="https://github.com/Blood-Libs/snowball-stemmer/actions/workflows/ci.yml"><img src="https://github.com/Blood-Libs/snowball-stemmer/actions/workflows/ci.yml/badge.svg" alt="CI"></a> <img src="https://raw.githubusercontent.com/Blood-Libs/.github/main/assets/badges/blood-v0026.svg" alt="Blood v0.0.26"> <img src="https://raw.githubusercontent.com/Blood-Libs/.github/main/assets/badges/caps-empty.svg" alt="caps: []"> <img src="https://raw.githubusercontent.com/Blood-Libs/.github/main/assets/badges/unsafe-zero.svg" alt="0 unsafe"> <img src="https://raw.githubusercontent.com/Blood-Libs/.github/main/assets/badges/wasm-freestanding.svg" alt="wasm32 0 imports"> <img src="https://raw.githubusercontent.com/Blood-Libs/.github/main/assets/badges/license-mit.svg" alt="MIT"></p>
+
+> **Install (`Blood v0.0.26`):** `blood pkg add github:Blood-Libs/snowball-stemmer@v0.1.0 --name snowball_stemmer`
+> **Docs & Benchmarks:** [blood-libs.github.io/snowball-stemmer/](https://blood-libs.github.io/snowball-stemmer/) · **Catalog:** [Blood-Libs Catalog](https://github.com/Blood-Libs/.github/blob/main/CATALOG.md) · **All 340 benchmarks:** [Blood-Libs/benchmarks](https://github.com/Blood-Libs/benchmarks) · **Category:** Text, Unicode & Templates
+
+| Target | Blood `v0.0.26` | Rust `1.101` | Delta |
+|---|---:|---:|---|
+| Native x86_64 | 3.911 ms | 3.722 ms | Rust 1.05× faster |
+| WASM32 `Oz` gz | 17.4 KiB | 26.6 KiB | -35% |
+| Native ELF / RSS | 217.8 KiB / 1880 KiB | 401.7 KiB / 2180 KiB | -46% ELF |
+| LLVM Tests | 59/59 passed (1.05s) | N/A | `0 failed` |
+<!-- blood-libs:header:end -->
 
 Clean-room, zero-allocation **Snowball 3.2.1 stemming runtime and multi-language
 stemmer library** in pure **Blood `v0.0.26`**, with **100% bit-for-bit parity**
